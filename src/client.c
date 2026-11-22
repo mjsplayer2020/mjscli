@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.10(client処理修正5：tmp_wk_num変数の削除)
- * プログラム名   ： mjs
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
  * ファイル名     ： client.c
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * 処理概要       ： JSON文字列の解析用関数
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/11/15 11:46:33
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -49,7 +48,8 @@ void set_taku_stat_main(char* tmp_res_mes, char* tmp_snd_mes){
 	// ----------------------------------------
 
 	// 結果表示モードの設定
-	print_cli_mes_mode = 999;
+	// print_cli_mes_mode = 999;
+	print_cli_mes_mode = 0;
 
 	// ----------------------------------------
 	// 変数初期化
@@ -198,10 +198,11 @@ int get_hainum(char hai_str[]){
 /* ---------------------------------------------------------------------------------------------- */
 void Get_haichr(int hai_num, bool hai_aka, char hai_str[]){
 
-	// 字牌処理
+	// 文字設定
 	if(hai_num > 30){
 
-		      if(hai_num == 31){
+		// 字牌処理
+		if(hai_num == 31){
 			sprintf(hai_str, "E");
 		}else if(hai_num == 32){
 			sprintf(hai_str, "S");
@@ -220,23 +221,32 @@ void Get_haichr(int hai_num, bool hai_aka, char hai_str[]){
 		}
 
 	}else if (hai_num > 0 && hai_num < 10){
+
+		// 萬子処理
 		if(hai_aka==true){
 			sprintf(hai_str, "%dmr", hai_num%10);
 		}else{
 			sprintf(hai_str, "%dm" , hai_num%10);
 		}
+
 	}else if (hai_num > 10 && hai_num < 20){
+
+		// 筒子処理
 		if(hai_aka==true){
 			sprintf(hai_str, "%dpr", hai_num%10);
 		}else{
 			sprintf(hai_str, "%dp" , hai_num%10);
 		}
+
 	}else if (hai_num > 20 && hai_num < 30){
+
+		// 索子処理
 		if(hai_aka==true){
 			sprintf(hai_str, "%dsr", hai_num%10);
 		}else{
 			sprintf(hai_str, "%ds" , hai_num%10);
 		}
+
 	}
 
 }
@@ -247,7 +257,7 @@ void Get_haichr(int hai_num, bool hai_aka, char hai_str[]){
 int get_dora_hai(int dora_marker){
 
 	// ドラ表示牌→ドラ牌の変換
-	      if(dora_marker ==  9){
+	if(dora_marker ==  9){
 		return 1;
 	}else if(dora_marker == 19){
 		return 11;
@@ -327,42 +337,44 @@ void read_logline(struct MJSClient *cli, char *line_buf){
 		/* ---------------------------------------- */
 		}else if( strcmp(tmp_buf, "{")  == 0 || 
 		          strcmp(tmp_buf, "}")  == 0 || 
+		          strcmp(tmp_buf, " ")  == 0 || 
 		          strcmp(tmp_buf, "\"") == 0 || 
 		          strcmp(tmp_buf, "\'") == 0 || 
-		          strcmp(tmp_buf, " ")  == 0 || 
 		          strcmp(tmp_buf, "[")  == 0 || 
-		          strcmp(tmp_buf, "]")  == 0 ){
+		          strcmp(tmp_buf, "]")  == 0 ){ 
 
 		/* ---------------------------------------- */
 		// 文字抽出(改行)
 		/* ---------------------------------------- */
 		}else if(strcmp(tmp_buf, "\n") == 0){
 
-				// 「空白区切り」で文字を追記
-				if(space_flg == 1){
-					space_flg = 0;
+			// 「空白区切り」で文字を追記
+			if(space_flg == 1){
 
-					// wk構造体に一時データを格納、その後tmp_wk_strは初期化
-					set_wk_param(cli, tmp_wk_str);
-					memset(tmp_wk_str, 0, sizeof(tmp_wk_str));
+				// space_flg無効化
+				space_flg = 0;
 
-				}
-
-				// 「改行区切り」処理の場合は、間に「+」文字を挿入する
-				sprintf(tmp_wk_str, "+");
+				// wk構造体に一時データを格納、その後tmp_wk_strは初期化
 				set_wk_param(cli, tmp_wk_str);
-
-				// 値の初期化
 				memset(tmp_wk_str, 0, sizeof(tmp_wk_str));
+
+			}
+
+			// 「改行区切り」処理の場合は、間に「+」文字を挿入する
+			sprintf(tmp_wk_str, "+");
+			set_wk_param(cli, tmp_wk_str);
+
+			// 値の初期化
+			memset(tmp_wk_str, 0, sizeof(tmp_wk_str));
 
 		// ----------------------------------------
 		// その他の文字抽出
 		// ----------------------------------------
 		}else{
 
-				// 「空白」「改行」以外の半角文字処理
-				space_flg = 1;
-			 	strcat(tmp_wk_str, tmp_buf);	
+			// 「空白」「改行」以外の半角文字処理
+			space_flg = 1;
+			strcat(tmp_wk_str, tmp_buf);	
 
 		}
 
@@ -428,7 +440,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 			}else if(strcmp(cli->wk_str[tmp_wk_count], "type" ) == 0 && 
 			         strcmp(cli->wk_str[tmp_wk_count+1], "hello" ) == 0 ){
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -443,7 +455,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				set_type_startgame(cli);
 				
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -458,7 +470,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				set_type_startkyoku(cli);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -498,7 +510,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定：暗槓アクション
 				// Set_type_ankan(tk,gui, tmp_wk_count);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -513,7 +525,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定：加槓アクション
 				// Set_type_kakan(tk,gui, tmp_wk_count);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -564,7 +576,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				// Set_type_minkan(tk,gui, tmp_wk_count);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -579,7 +591,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定：リーチ宣言受け入れ
 				// Set_type_reach_accepted(tk,gui, tmp_wk_count);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -591,7 +603,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 			}else if(strcmp(cli->wk_str[tmp_wk_count], "type"  ) == 0 && 
 			         strcmp(cli->wk_str[tmp_wk_count+1], "dora" ) == 0 ){
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -606,7 +618,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				set_type_hora(cli);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -621,7 +633,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				set_type_ryukyoku(cli);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -636,7 +648,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				set_type_endkyoku(cli);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -651,7 +663,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 				// アクション設定
 				// Set_type_endgame(tk, gui, tmp_i);
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -664,7 +676,7 @@ void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *t
 			         strcmp(cli->wk_str[tmp_wk_count+1], "error" ) == 0 ){
 
 
-				// type_noneメッセージの設定
+				// type_noneメッセージ(処理なし)設定
 				set_snd_none_mes(tmp_snd_mes);
 
 				// メッセージ確定のために処理抜け
@@ -705,8 +717,10 @@ void set_type_startgame(struct MJSClient *cli){
 
 			// start_gameでないなら
 			if(strcmp(cli->wk_str[tmp_subwk_count+1], "start_game" ) != 0 ){
+
 				// 後続処理は実行しないので、処理抜け
 				break;
+
 			}
 
 		// -----------------------
@@ -736,19 +750,19 @@ void set_type_startkyoku(struct MJSClient *cli){
 	// ----------------------------------------
 
 	// 初期化
-	int  tmp_ply_oya = 0;          // 親のプレーヤーID
-	int  tmp_ply_ie = 0;           // プレーヤの家ID
-	int  tmp_kaze = 0;             // 場風の牌番号
-	int  tmp_kyoku = 0;            // 局番号
-	int  tmp_honba = 0;            // 本場
-	int  tmp_riichbo = 0;          // リーチ棒
-	int  tmp_dora_hai = 0;         // ドラ牌
-	// bool  tmp_dora_aka = false;         // ドラ牌赤
+	int  tmp_ply_oya  = 0;              // 親のプレーヤーID
+	int  tmp_ply_ie   = 0;              // プレーヤの家ID
+	int  tmp_kaze     = 0;              // 場風の牌番号
+	int  tmp_kyoku    = 0;              // 局番号
+	int  tmp_honba    = 0;              // 本場
+	int  tmp_riichbo  = 0;              // リーチ棒
+	int  tmp_dora_hai = 0;              // ドラ牌
+	// bool  tmp_dora_aka = false;      // ドラ牌赤
 
 	// 配牌
-	int  haipai_point = 0;         // 配牌の開始位置のポインタ番号
-	int  now_tsumo_hai = 0;        // 配牌番号
-	bool now_tsumo_aka = false;    // 配牌赤
+	int  haipai_point  = 0;             // 配牌の開始位置のポインタ番号
+	int  now_tsumo_hai = 0;             // 配牌番号
+	bool now_tsumo_aka = false;         // 配牌赤
 
 	// 得点計算
 	bool tmp_score_flg = false;
@@ -771,8 +785,10 @@ void set_type_startkyoku(struct MJSClient *cli){
 
 			// start_kyokuでないなら
 			if(strcmp(cli->wk_str[tmp_subwk_count+1], "start_kyoku" ) != 0 ){
+
 				// 後続処理は実行しないので、処理抜け
 				break;
+
 			}
 
 		// -----------------------
@@ -923,15 +939,22 @@ void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 	// ----------------------------------------
 	for( int tmp_subwk_count = 0; tmp_subwk_count < cli->wk_str_count; tmp_subwk_count++ ) {
 
-		// 手番設定
+		// 文字列確認
 		if(strcmp(cli->wk_str[tmp_subwk_count], "actor" ) == 0 ){
+
+			// 手番設定
 			tmp_ply_id = atoi(cli->wk_str[tmp_subwk_count+1]);
-		// 牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "pai" ) == 0 ){
+
+			// 自摸牌
 			cli_tsumo_hai = get_hainum(cli->wk_str[tmp_subwk_count+1]);
-		// possible_actionsの無効化
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "possible_actions" ) == 0 ){
+
+			// possible_actionsの無効化
 			break;
+
 		}
 
 	}
@@ -983,7 +1006,7 @@ void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 			PlyChkOthPlyTsumo();
 
 			// ----------------------------------------
-			// type_noneメッセージの設定
+			// type_noneメッセージ(処理なし)設定
 			// ----------------------------------------
 			set_snd_none_mes(tmp_snd_mes);
 		}
@@ -994,7 +1017,7 @@ void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 	}else{
 
 		// ----------------------------------------
-		// type_noneメッセージの設定
+		// type_noneメッセージ(処理なし)設定
 		// ----------------------------------------
 		set_snd_none_mes(tmp_snd_mes);
 
@@ -1006,18 +1029,29 @@ void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 /* ---------------------------------------------------------------------------------------------- */
 void set_post_tsumo_act(struct MJSPlyInfo *pinfo){
 
-	// 暗槓
+	// ----------------------------------------
+	// 自摸後アクション
+	// ----------------------------------------
 	if(pinfo->ply_act == ACTANKAN){
+
+		// 暗槓
 		PlyActAnkan(pinfo->act_idx);
-	// 加槓
+
 	}else if(pinfo->ply_act == ACTKAKAN){
+
+		// 加槓
 		PlyActKakan(pinfo->act_idx, pinfo->act_aka_count);
-	// 捨牌
+
 	}else if(pinfo->ply_act == ACTSUTE){
+
+		// 捨牌
 		PlyActTsumoSute();
-	// 自摸切り
+
 	}else if(pinfo->ply_act == ACTTSUMOGIRI){
+
+		// 自摸切り
 		PlyActTsumoSute();
+
 	}
 
 }
@@ -1035,15 +1069,22 @@ void set_type_dahai(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 	// ----------------------------------------
 	for( int tmp_subwk_count = 0; tmp_subwk_count < cli->wk_str_count; tmp_subwk_count++ ) {
 
-		// 手番設定
+		// 文字列確認
 		if(strcmp(cli->wk_str[tmp_subwk_count], "actor" ) == 0 ){
+
+			// 手番設定
 			tmp_ply_sute_id = atoi(cli->wk_str[tmp_subwk_count+1]);
-		// 牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "pai" ) == 0 ){
+
+			// 牌情報設定
 			cli_sute_hai = get_hainum(cli->wk_str[tmp_subwk_count+1]);
-		// possible_actionsの無効化
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "possible_actions" ) == 0 ){
+
+			// possible_actionsの無効化
 			break;
+
 		}
 
 	}
@@ -1058,7 +1099,7 @@ void set_type_dahai(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 		// ----------------------------------------
 		if( cli_ply_id == tmp_ply_sute_id ){
 
-			// メッセージ定義：処理なし
+			// type_noneメッセージ(処理なし)設定
 			set_snd_none_mes(tmp_snd_mes);
 
 		// ----------------------------------------
@@ -1096,7 +1137,7 @@ void set_type_dahai(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_s
 	}else{
 
 		// ----------------------------------------
-		// type_noneメッセージの設定
+		// type_noneメッセージ(処理なし)設定
 		// ----------------------------------------
 		set_snd_none_mes(tmp_snd_mes);
 
@@ -1119,12 +1160,17 @@ void set_type_riichi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_
 	// ----------------------------------------
 	for( int tmp_subwk_count = 0; tmp_subwk_count < cli->wk_str_count; tmp_subwk_count++ ) {
 
-		// 手番設定
+		// 文字列確認
 		if(strcmp(cli->wk_str[tmp_subwk_count], "actor" ) == 0 ){
+
+			// 手番設定
 			tmp_ply_id = atoi(cli->wk_str[tmp_subwk_count+1]);
-		// possible_actionsの無効化
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "possible_actions" ) == 0 ){
+
+			// possible_actionsの無効化
 			break;
+
 		}
 
 	}
@@ -1172,7 +1218,7 @@ void set_type_riichi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_
 			PlyChkOthPlyRiichi(tmp_ply_id);
 
 			// ----------------------------------------
-			// type_noneメッセージの設定
+			// type_noneメッセージ(処理なし)設定
 			// ----------------------------------------
 			set_snd_none_mes(tmp_snd_mes);
 
@@ -1184,7 +1230,7 @@ void set_type_riichi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_
 	}else{
 
 		// ----------------------------------------
-		// type_noneメッセージの設定
+		// type_noneメッセージ(処理なし)設定
 		// ----------------------------------------
 		set_snd_none_mes(tmp_snd_mes);
 
@@ -1212,19 +1258,28 @@ void set_type_pon(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 	// ----------------------------------------
 	for( int tmp_subwk_count = 0; tmp_subwk_count < cli->wk_str_count; tmp_subwk_count++ ) {
 
-		// REACTプレーヤー(targetプレーヤー)の特定
+		// 文字列確認
 		if(strcmp(cli->wk_str[tmp_subwk_count], "actor" ) == 0 ){
+
+			// REACTプレーヤー(targetプレーヤー)の特定
 			tmp_naki_ply_id = atoi(cli->wk_str[tmp_subwk_count+1]);
-		// 鳴き牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "pai" ) == 0 ){
+
+			// 鳴き牌情報設定
 			tmp_naki_hai = get_hainum(cli->wk_str[tmp_subwk_count+1]);
-		// 鳴き牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "consumed" ) == 0 ){
+
+			// 鳴き牌情報設定
 			tmp_naki_tehai_hai1 = get_hainum(cli->wk_str[tmp_subwk_count+1]);
 			tmp_naki_tehai_hai2 = get_hainum(cli->wk_str[tmp_subwk_count+2]);
-			// possible_actionsの無効化
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "possible_actions" ) == 0 ){
+
+			// possible_actionsの無効化
 			break;
+
 		}
 
 	}
@@ -1300,7 +1355,7 @@ void set_type_pon(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 		// ----------------------------------------
 		}else{
 
-			// メッセージ定義：処理なし
+			// type_noneメッセージ(処理なし)設定
 			set_snd_none_mes(tmp_snd_mes);
 
 		}
@@ -1311,7 +1366,7 @@ void set_type_pon(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 	}else{
 
 		// ----------------------------------------
-		// type_noneメッセージの設定
+		// type_noneメッセージ(処理なし)設定
 		// ----------------------------------------
 		set_snd_none_mes(tmp_snd_mes);
 
@@ -1343,19 +1398,28 @@ void set_type_chi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 	// ----------------------------------------
 	for( int tmp_subwk_count = 0; tmp_subwk_count < cli->wk_str_count; tmp_subwk_count++ ) {
 
-		// REACTプレーヤー(targetプレーヤー)の特定
+		// 文字列確認
 		if(strcmp(cli->wk_str[tmp_subwk_count], "actor" ) == 0 ){
+
+			// REACTプレーヤー(targetプレーヤー)の特定
 			tmp_naki_ply_id = atoi(cli->wk_str[tmp_subwk_count+1]);
-		// 鳴き牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "pai" ) == 0 ){
+
+			// 鳴き牌情報設定
 			tmp_naki_hai = get_hainum(cli->wk_str[tmp_subwk_count+1]);
-		// 鳴き牌情報設定
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "consumed" ) == 0 ){
+
+			// 鳴き牌情報設定
 			tmp_naki_tehai_hai1 = get_hainum(cli->wk_str[tmp_subwk_count+1]);
 			tmp_naki_tehai_hai2 = get_hainum(cli->wk_str[tmp_subwk_count+2]);
-			// possible_actionsの無効化
+
 		}else if(strcmp(cli->wk_str[tmp_subwk_count], "possible_actions" ) == 0 ){
+
+			// possible_actionsの無効化
 			break;
+
 		}
 
 	}
@@ -1447,7 +1511,7 @@ void set_type_chi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 		// ----------------------------------------
 		}else{
 
-			// メッセージ定義：処理なし
+			// type_noneメッセージ(処理なし)設定
 			set_snd_none_mes(tmp_snd_mes);
 
 		}
@@ -1458,7 +1522,7 @@ void set_type_chi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd
 	}else{
 
 		// ----------------------------------------
-		// type_noneメッセージの設定
+		// type_noneメッセージ(処理なし)設定
 		// ----------------------------------------
 		set_snd_none_mes(tmp_snd_mes);
 
@@ -1496,8 +1560,10 @@ void set_type_hora(struct MJSClient *cli){
 
 			// start_kyokuでないなら
 			if(strcmp(cli->wk_str[tmp_subwk_count+1], "hora" ) != 0 ){
+
 				// 後続処理は実行しないので、処理抜け
 				break;
+
 			}
 
 		// -----------------------
@@ -1560,8 +1626,10 @@ void set_type_ryukyoku(struct MJSClient *cli){
 
 			// start_kyokuでないなら
 			if(strcmp(cli->wk_str[tmp_subwk_count+1], "ryukyoku" ) != 0 ){
+
 				// 後続処理は実行しないので、処理抜け
 				break;
+
 			}
 
 		// -----------------------
@@ -1657,7 +1725,6 @@ void set_tsumo_act_mes(struct MJSPlyInfo *pinfo, char *tmp_snd_mes){
 		}
 
 		// メッセージ定義：自摸切り
-		// set_snd_dahai_mes(tmp_snd_mes, pinfo->act_hai, tmp_aka_flg, true); 
 		set_snd_dahai_mes(tmp_snd_mes, cli_tsumo_hai, cli_tsumo_aka, true); 
 
 	// ----------------------------------------
@@ -1697,7 +1764,7 @@ void set_tsumo_act_mes(struct MJSPlyInfo *pinfo, char *tmp_snd_mes){
 	// ----------------------------------------
 	}else{
 
-		// メッセージ定義：処理なし
+		// type_noneメッセージ(処理なし)設定
 		set_snd_none_mes(tmp_snd_mes);
 
 	}
@@ -1737,7 +1804,7 @@ void set_naki_act_mes(struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_ply_s
 	// ----------------------------------------
 	}else{
 
-		// 何もしない
+		// type_noneメッセージ(処理なし)設定
 		set_snd_none_mes(tmp_snd_mes);
 
 	}
@@ -1795,20 +1862,30 @@ void set_snd_ankan_mes(char *tmp_snd_mes, int ankan_hai, int tehai_aka_count){
 
 	// sendメッセージ設定
 	if( tehai_aka_count == 0 ){
+
 		// 赤牌なし
 		sprintf(tmp_snd_mes, "{\"type\":\"ankan\",\"actor\":%d,\"consumed\":[\"%s\",\"%s\",\"%s\",\"%s\"]}\n",     cli_ply_id, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr);
+
 	}else if( tehai_aka_count == 1 ){
+
 		// 赤牌1枚
 		sprintf(tmp_snd_mes, "{\"type\":\"ankan\",\"actor\":%d,\"consumed\":[\"%s\",\"%s\",\"%s\",\"%sr\"]}\n",    cli_ply_id, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr);
+
 	}else if( tehai_aka_count == 2 ){
+
 		// 赤牌2枚
 		sprintf(tmp_snd_mes, "{\"type\":\"ankan\",\"actor\":%d,\"consumed\":[\"%s\",\"%s\",\"%sr\",\"%sr\"]}\n",   cli_ply_id, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr);
+
 	}else if( tehai_aka_count == 3 ){
+
 		// 赤牌3枚
 		sprintf(tmp_snd_mes, "{\"type\":\"ankan\",\"actor\":%d,\"consumed\":[\"%s\",\"%sr\",\"%sr\",\"%sr\"]}\n",  cli_ply_id, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr);
+
 	}else if( tehai_aka_count == 4 ){
+
 		// 赤牌4枚
 		sprintf(tmp_snd_mes, "{\"type\":\"ankan\",\"actor\":%d,\"consumed\":[\"%sr\",\"%sr\",\"%sr\",\"%sr\"]}\n", cli_ply_id, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr, tmp_ankan_hai_chr);
+
 	}
 
 }
@@ -1827,15 +1904,19 @@ void set_snd_kakan_mes(char *tmp_snd_mes, int nakl_hai_num, bool naki_aka, int t
 	// sendメッセージ設定
 	if( naki_aka == true ){
 
+		// ----------------------------------------
 		// Act牌が赤牌
+		// ----------------------------------------
+
+		// 赤牌枚数確認
 		if( tehai_aka_count == 0 ){
 			// 赤牌なし
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%sr\",\"consumed\":[\"%s\",\"%s\",\"%s\"]}\n",    cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 1 ){
-			// 赤牌3枚
+			// 赤牌1枚
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%sr\",\"consumed\":[\"%s\",\"%s\",\"%sr\"]}\n",   cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 2 ){
-			// 赤牌3枚
+			// 赤牌2枚
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%sr\",\"consumed\":[\"%s\",\"%sr\",\"%sr\"]}\n",  cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 3 ){
 			// 赤牌3枚
@@ -1844,15 +1925,19 @@ void set_snd_kakan_mes(char *tmp_snd_mes, int nakl_hai_num, bool naki_aka, int t
 
 	}else{
 
+		// ----------------------------------------
 		// Act牌が黒牌
+		// ----------------------------------------
+
+		// 赤牌枚数確認
 		if( tehai_aka_count == 0 ){
 			// 赤牌なし
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%s\",\"consumed\":[\"%s\",\"%s\",\"%s\"]}\n",     cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 1 ){
-			// 赤牌3枚
+			// 赤牌1枚
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%s\",\"consumed\":[\"%s\",\"%s\",\"%sr\"]}\n",    cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 2 ){
-			// 赤牌3枚
+			// 赤牌2枚
 			sprintf(tmp_snd_mes, "{\"type\":\"kakan\",\"actor\":%d,\"pai\":\"%s\",\"consumed\":[\"%s\",\"%sr\",\"%sr\"]}\n",   cli_ply_id, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr, tmp_kakan_hai_chr);
 		}else if( tehai_aka_count == 3 ){
 			// 赤牌3枚
@@ -1922,7 +2007,6 @@ void set_snd_chi_mes(char *tmp_snd_mes, int ply_target, int nakl_hai, bool nakl_
 				Get_haichr(naki_idx + tmp_i, false, tmp_hai_chr);
 			}
 			// 鳴きメッセージ作成
-			// sprintf(tmp_snd_mes2, "\"%s\"", tmp_hai_chr);
 			sprintf(tmp_hai_chr2, "\"%s\"", tmp_hai_chr);
 			strcat(tmp_snd_mes, tmp_hai_chr2);
 			// 最後でないなら、カンマ追加
@@ -1934,8 +2018,8 @@ void set_snd_chi_mes(char *tmp_snd_mes, int ply_target, int nakl_hai, bool nakl_
 	}
 
 	// sendメッセージ設定(フッター)
-	// sprintf(tmp_snd_mes, "]}\n");
 	strcat(tmp_snd_mes, "]}\n");
+
 }
 
 /* ---------------------------------------------------------------------------------------------- */

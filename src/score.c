@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.2(期待値処理実装)
- * プログラム名   ： mjs
- * ファイル名     ： player.c
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
+ * ファイル名     ： score.c
+ * 処理概要       ： 得点計算用関数
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/10/03 16:55:24
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -518,19 +517,19 @@ void SetAgari(
 
 	// 02:事前和了情報の設定
 	Chk_preAgariScore(yk,
-	atama_hai,
-	men_count,
-	men_stat,
-	men_hai,
-	men_idx,
-	nakimen_count,
-	nakimen_stat,
-	nakimen_hai,
-	nakimen_idx,
-	nakimen_aka,
-	tmp_riichi_flg,
-	tmp_riichi_ippatsu_flg,
-	tmp_double_riichi_flg
+	                  atama_hai,
+	                  men_count,
+	                  men_stat,
+	                  men_hai,
+	                  men_idx,
+	                  nakimen_count,
+	                  nakimen_stat,
+	                  nakimen_hai,
+	                  nakimen_idx,
+	                  nakimen_aka,
+	                  tmp_riichi_flg,
+	                  tmp_riichi_ippatsu_flg,
+	                  tmp_double_riichi_flg
 	);
 
 	// 和了形式ごとの符計算
@@ -578,7 +577,7 @@ void Chk_initAgariScore(struct MJSYakuinfo *yk){
 	yk->mentsu_count_ankan   = 0;
 	yk->mentsu_count_minkan  = 0;
 
-	yk->mentsu_count_19zi = 0;
+	yk->mentsu_count_19zi  = 0;
 	yk->mentsu_count_chunchan = 0;
 	yk->mentsu_count_manzu = 0;
 	yk->mentsu_count_pinzu = 0;
@@ -588,14 +587,14 @@ void Chk_initAgariScore(struct MJSYakuinfo *yk){
 
 	// 符の設定
 	yk->basefu = 20;
-	yk->agari_men_Fu[0]=0;
-	yk->agari_men_Fu[1]=0;
-	yk->agari_men_Fu[2]=0;
-	yk->agari_men_Fu[3]=0;
-	yk->atamaFu=0;
-	yk->menzenFu=0;
-	yk->machiFu=0;
-	yk->tsumoFu=0;
+	yk->agari_men_Fu[0] = 0;
+	yk->agari_men_Fu[1] = 0;
+	yk->agari_men_Fu[2] = 0;
+	yk->agari_men_Fu[3] = 0;
+	yk->atamaFu  = 0;
+	yk->menzenFu = 0;
+	yk->machiFu  = 0;
+	yk->tsumoFu  = 0;
 
 	// 符の合計
 	yk->totalFu = yk->basefu;
@@ -670,6 +669,7 @@ void Chk_preAgariScore(
 	// 赤牌設定
 	yk->agari_ata_aka = 0;
 
+	// 赤牌設定：萬子
 	if(yk->agari_ata_hai == 5){
 		if(tmp_aka_man>2){
 			yk->agari_ata_aka=2;
@@ -680,6 +680,7 @@ void Chk_preAgariScore(
 		}
 	}
 
+	// 赤牌設定：筒子
 	if(yk->agari_ata_hai == 15){
 		if(tmp_aka_pin>2){
 			yk->agari_ata_aka=2;
@@ -690,6 +691,7 @@ void Chk_preAgariScore(
 		}
 	}
 
+	// 赤牌設定：索子
 	if(yk->agari_ata_hai == 25){
 		if(tmp_aka_sou>2){
 			yk->agari_ata_aka=tmp_aka_sou=2;
@@ -881,21 +883,9 @@ void Chk_mentsu(struct MJSYakuinfo *yk, int dora_count, int dora[], int uradora[
 	// -----------------------------
 
 	// 赤牌作業用
-	// int tmp_aka_man;
-	// int tmp_aka_pin;
-	// int tmp_aka_sou;
-
 	yk->agari_aka_count[0] = 0;
 	yk->agari_aka_count[1] = 0;
 	yk->agari_aka_count[2] = 0;
-
-	// -----------------------------
-	// 赤牌初期化
-	// -----------------------------
-
-	// tmp_aka_man = 0;
-	// tmp_aka_pin = 0;
-	// tmp_aka_sou = 0;
 
 	// -----------------------------
 	// 待ち形式の確認

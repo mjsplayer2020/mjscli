@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.5(オリ判断：期待値実装)
- * プログラム名   ： mjs
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
  * ファイル名     ： player.h
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/10/17 00:32:18
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -42,18 +41,21 @@ typedef enum {
 	PLYCHAR_WAKABA,                     // 03:プレーヤーキャラクター3
 	PLYCHAR_HITOHA,                     // 04:プレーヤーキャラクター4
 	PLYCHAR_FATABA,                     // 05:プレーヤーキャラクター5
-	PLYCHAR_SHINBA,                     // 06:プレーヤーキャラクター6
-	PLYCHAR_AOBA,                       // 07:プレーヤーキャラクター7
-	PLYCHAR_AYAME,                      // 08:プレーヤーキャラクター8
-	PLYCHAR_TSUBAKI,                    // 09:プレーヤーキャラクター9
-	PLYCHAR_NADESHIKO,                  // 10:プレーヤーキャラクター10
-	PLYCHAR_TSUBOMI,                    // 11:プレーヤーキャラクター11
-	PLYCHAR_KAEDE,                      // 12:プレーヤーキャラクター12
-	PLYCHAR_MOMIJI,                     // 13:プレーヤーキャラクター13
-	PLYCHAR_KAREHA,                     // 14:プレーヤーキャラクター14
-	PLYCHAR_OCHIBA,                     // 15:プレーヤーキャラクター15
-	PLYCHAR_SAKURA,                     // 16:プレーヤーサクラ
-	PLYCHAR_MJSPLY_TEST,                // 17:テスト用キャラクター
+	PLYCHAR_MITSUBA,                    // 06:プレーヤーキャラクター6
+	PLYCHAR_YOTSUHA,                    // 07:プレーヤーキャラクター7
+	PLYCHAR_SHINBA,                     // 08:プレーヤーキャラクター8
+	PLYCHAR_AOBA,                       // 09:プレーヤーキャラクター9
+	PLYCHAR_AYAME,                      // 10:プレーヤーキャラクター10
+	PLYCHAR_TSUBAKI,                    // 11:プレーヤーキャラクター11
+	PLYCHAR_KOBUSHI,                    // 12:プレーヤーキャラクター12
+	PLYCHAR_NADESHIKO,                  // 13:プレーヤーキャラクター13
+	PLYCHAR_TSUBOMI,                    // 14:プレーヤーキャラクター14
+	PLYCHAR_KAEDE,                      // 15:プレーヤーキャラクター15
+	PLYCHAR_MOMIJI,                     // 16:プレーヤーキャラクター16
+	PLYCHAR_KAREHA,                     // 17:プレーヤーキャラクター17
+	PLYCHAR_OCHIBA,                     // 18:プレーヤーキャラクター18
+	PLYCHAR_SAKURA,                     // 19:プレーヤーサクラ
+	PLYCHAR_MJSPLY_TEST,                // 20:テスト用キャラクター
 
 } LBPlyChar;
 

@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.1(初回作成版)
- * プログラム名   ： mjs
- * ファイル名     ： player.c
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
+ * ファイル名     ： score.h
+ * 処理概要       ： 得点計算用関数
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/09/21 17:09:46
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -26,9 +25,9 @@
 /* ---------------------------------------------------------------------------------------------- */
 
 // 翻定数
-#define NORMAL_FU_SCORE_COUNT    10     // 通常点の符個数
-#define NORMAL_HAN_SCORE_COUNT    4     // 通常点の翻個数
-#define MANGAN_HAN_SCORE_COUNT    5     // 満貫以上の翻個数
+#define NORMAL_FU_SCORE_COUNT    10          // 通常点の符個数
+#define NORMAL_HAN_SCORE_COUNT    4          // 通常点の翻個数
+#define MANGAN_HAN_SCORE_COUNT    5          // 満貫以上の翻個数
 
 /* ---------------------------------------------------------------------------------------------- */
 //  構造体
@@ -109,7 +108,7 @@ struct MJSYakuinfo{
 	int agari_uradora_count;
 
 	// 赤枚数
-	int agari_aka_count[AKA_TYPE_MAX_COUNT]; // 赤牌枚数
+	int agari_aka_count[AKA_TYPE_MAX_COUNT];      // 赤牌枚数
 
 	// 特定種別の面子数
 	int mentsu_count_shuntsu;                     // 順子数
@@ -216,7 +215,7 @@ struct MJSYakuinfo{
 	void SetBaseScoreTable();                               // 基礎得点テーブルの設定
 
 	// 和了得点設定(一時確認)
-	void ChkAgariScoreInfo(struct MJSYakuinfo *yk);                // 和了得点設定(一時確認)
+	void ChkAgariScoreInfo(struct MJSYakuinfo *yk);         // 和了得点設定(一時確認)
 
 	// -----------------------------
 	// 得点確認(プレ処理)
@@ -226,32 +225,32 @@ struct MJSYakuinfo{
 	// -----------------------------
 
 	void SetAgari(
-	struct MJSYakuinfo *yk,          // 和了役情報構造体
-	int  kyoku,               // 局番号
-	int  ie[],                // プレーヤの家情報
-	int  dora_count,          // 表ドラ牌枚数
-	int  dora[],              // 表ドラ牌情報
-	int  uradora_count,       // 裏ドラ牌枚数
-	int  uradora[],           // 裏ドラ牌情報
-	LBAgariTehai  agari_stat, // 和了形式
-	int  agari_ply_num,       // 和了プレーヤ
-	int  furikomi_ply_num,    // 振込プレーヤ
-	bool tsumoagari_flg,      // 自摸和了の有無
-	int  agari_hai,           // 和了牌
-	bool  agari_aka,          // 和了牌の赤牌有無
-	int  tehai_hist[],        // 和了時の手牌ヒストグラム
-	int  aka_count[],         // 手牌の赤牌枚数
-	int  atama_hai,           // 頭牌
-	int  men_count,           // 面子数
-	LBMen men_stat[],         // 面子状態
-	int  men_hai[],           // 面子牌
-	int  men_idx[],           // 面子INDEX
-	int  nakimen_count,       // 鳴き面子数
-	LBMen nakimen_stat[],     // 鳴き面子状態
-	int  nakimen_hai[],       // 鳴き面子牌
-	int  nakimen_idx[],       // 鳴き面子INDEX
-	int  nakimen_aka[],       // 鳴き面子赤牌枚数
-	bool tmp_riichi_flg,      // リーチフラグ
+	struct MJSYakuinfo *yk,       // 和了役情報構造体
+	int  kyoku,                   // 局番号
+	int  ie[],                    // プレーヤの家情報
+	int  dora_count,              // 表ドラ牌枚数
+	int  dora[],                  // 表ドラ牌情報
+	int  uradora_count,           // 裏ドラ牌枚数
+	int  uradora[],               // 裏ドラ牌情報
+	LBAgariTehai  agari_stat,     // 和了形式
+	int  agari_ply_num,           // 和了プレーヤ
+	int  furikomi_ply_num,        // 振込プレーヤ
+	bool tsumoagari_flg,          // 自摸和了の有無
+	int  agari_hai,               // 和了牌
+	bool  agari_aka,              // 和了牌の赤牌有無
+	int  tehai_hist[],            // 和了時の手牌ヒストグラム
+	int  aka_count[],             // 手牌の赤牌枚数
+	int  atama_hai,               // 頭牌
+	int  men_count,               // 面子数
+	LBMen men_stat[],             // 面子状態
+	int  men_hai[],               // 面子牌
+	int  men_idx[],               // 面子INDEX
+	int  nakimen_count,           // 鳴き面子数
+	LBMen nakimen_stat[],         // 鳴き面子状態
+	int  nakimen_hai[],           // 鳴き面子牌
+	int  nakimen_idx[],           // 鳴き面子INDEX
+	int  nakimen_aka[],           // 鳴き面子赤牌枚数
+	bool tmp_riichi_flg,          // リーチフラグ
 	bool tmp_riichi_ippatsu_flg,  // リーチ一発フラグ
 	bool tmp_double_riichi_flg    // ダブルリーチフラグ
 	);
@@ -275,12 +274,10 @@ struct MJSYakuinfo{
 	bool tmp_double_riichi_flg                              // ダブルリーチフラグ
 	);
 
-	void Set_AgariTehaiTbl(struct MJSYakuinfo *yk,                 // 03:和了手牌テーブルの設定
-	int  tehai_hist[]);
-	void Chk_mentsu(struct MJSYakuinfo *yk,                        // 04:面子確認
-	int  dora_count,
-	int  dora[], 
-	int  uradora[]);
+	void Set_AgariTehaiTbl(struct MJSYakuinfo *yk, int tehai_hist[]); // 03:和了手牌テーブルの設定
+
+	// 04:面子確認
+	void Chk_mentsu(struct MJSYakuinfo *yk, int dora_count, int dora[],  int uradora[]);
 
 	void Chk_tehai_count(struct MJSYakuinfo *yk);                  // 05:手牌枚数確認
 	void Chk_fu(struct MJSYakuinfo *yk);                           // 06:符計算

@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.7(client処理修正2：set_type_startkyoku修正)
- * プログラム名   ： mjs
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
  * ファイル名     ： client.h
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * 処理概要       ： JSON文字列の解析用関数
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/11/08 16:57:45
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -84,17 +83,17 @@ struct MJSClient{
 	void chk_mjai_type_main(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);
 
 	// typeごとの処理確認(サブ処理)
-	void set_type_hello(struct MJSClient *cli, int tmp_wk_num);                                                   // helloメッセージ確認
-	void set_type_startgame(struct MJSClient *cli, int tmp_wk_num);                                               // 卓開始処理
-	void set_type_startkyoku(struct MJSClient *cli);                                                              // 局開始処理
-	void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_wk_num);      // 自摸時処理
-	void set_type_riichi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_wk_num);     // リーチ時処理
-	void set_type_dahai(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_wk_num);      // 捨牌時処理
-	void set_type_pon(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_wk_num);        // ポン処理
-	void set_type_chi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes, int tmp_wk_num);        // チー処理
-	void set_type_hora(struct MJSClient *cli, int tmp_wk_num);                                                    // 和了処理
-	void set_type_ryukyoku(struct MJSClient *cli, int tmp_wk_num);                                                // 流局処理
-	void set_type_endkyoku(struct MJSClient *cli, int tmp_wk_num);                                                // 局終了処理
+	void set_type_hello(struct MJSClient *cli);                                                     // helloメッセージ確認
+	void set_type_startgame(struct MJSClient *cli);                                                 // 卓開始処理
+	void set_type_startkyoku(struct MJSClient *cli);                                                // 局開始処理
+	void set_type_tsumo(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);        // 自摸時処理
+	void set_type_riichi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);       // リーチ時処理
+	void set_type_dahai(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);        // 捨牌時処理
+	void set_type_pon(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);          // ポン処理
+	void set_type_chi(struct MJSClient *cli, struct MJSPlyInfo *pinfo, char *tmp_snd_mes);          // チー処理
+	void set_type_hora(struct MJSClient *cli);                                                      // 和了処理
+	void set_type_ryukyoku(struct MJSClient *cli);                                                  // 流局処理
+	void set_type_endkyoku(struct MJSClient *cli);                                                  // 局終了処理
 
 	// 自摸後アクション(ply関数向け)
 	void set_post_tsumo_act(struct MJSPlyInfo *pinfo);

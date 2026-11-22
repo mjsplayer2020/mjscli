@@ -1,13 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.5(オリ判断：期待値実装)
- * プログラム名   ： mjs
+ * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * プログラム名   ： mjsmodule
  * ファイル名     ： player.c
- * クラス名       ： MJSPlayerクラス
- * 処理概要       ： プレーヤークラス
+ * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/10/17 00:32:18
+ * 最終更新日     ： 2026/11/21 12:32:50
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -387,7 +386,7 @@ void PlyActTsumo(struct MJSPlyInfo *pinfo, int tmp_tsumo_hai, bool tmp_tsumo_aka
 		// ----------------------------------------
 		}else{
 
-			if(kyoku_tsumo_count != 70){                  // 鳴き牌がラス牌の場合は処理を無効とする
+			if(kyoku_tsumo_count != 70){                         // 鳴き牌がラス牌の場合は処理を無効とする
 
 				// アクション確認 - 暗槓
 				// MJAIの不具合により、暗槓アクションをしない
@@ -545,17 +544,17 @@ void PlyChkTsumoSute(){
 	// ----------------------------------------
 	// リーチ宣言確認
 	// ----------------------------------------
-	if( shanten_normal == 0              &&    // シャンテンが0(向聴している)
-	    ply_riichi_mode == 0             &&    // リーチモードが0：リーチをかけていない
-	    naki_count - ankan_count == 0    &&    // 鳴いていない
-		ply_kyoku_score[ply_id]  >= 1000 &&    // プレーヤ得点が1000点以上
-	    kyoku_tsumo_count        <= 66   ){    // 自摸番がある(残り牌が4枚以上)
+	if( shanten_normal == 0              &&       // シャンテンが0(向聴している)
+	    ply_riichi_mode == 0             &&       // リーチモードが0：リーチをかけていない
+	    naki_count - ankan_count == 0    &&       // 鳴いていない
+		ply_kyoku_score[ply_id]  >= 1000 &&       // プレーヤ得点が1000点以上
+	    kyoku_tsumo_count        <= 66   ){       // 自摸番がある(残り牌が4枚以上)
 
 		// アクション定義
-		ply_act = ACTRIICH;            // リーチアクション
-		ply_sute_hai = 0;              // 捨牌初期化
-		ply_sute_aka = false;          // 赤牌初期化
-		ply_riichi_mode = 1;           // リーチ宣言モード
+		ply_act = ACTRIICH;                       // リーチアクション
+		ply_sute_hai = 0;                         // 捨牌初期化
+		ply_sute_aka = false;                     // 赤牌初期化
+		ply_riichi_mode = 1;                      // リーチ宣言モード
 
 	// ----------------------------------------
 	// 自摸切り確認(条件：「自摸牌と捨牌が同一」かつ「手牌内の捨牌が0枚」→自摸切り)
@@ -570,7 +569,7 @@ void PlyChkTsumoSute(){
 
 		// 前のアクションが「リーチアクション」ならば、リーチモードの変更
 		if( ply_riichi_mode == 1 ){
-			ply_riichi_mode = 2;        // リーチ宣言後モード
+			ply_riichi_mode = 2;                  // リーチ宣言後モード
 		}
 
 	// ----------------------------------------
@@ -1001,7 +1000,6 @@ void PlyActAnkan(int tmp_naki_hai){
 
 	// 捨牌後(自摸無し)の手牌状態確認
 	ChkTsumoNashiShanten();
-
 
 }
 
@@ -1810,7 +1808,7 @@ void ChkTsumoNashiShanten(){
 	tmp_org_shanten = shanten_normal;
 
 	// 鳴き候補数
-	nakikoho_tbl_count = 0;
+	nakikoho_tbl_count      = 0;
 	ev_tenpai_yukohai_count = 0;
 	
 	// ----------------------------------------
@@ -2714,7 +2712,6 @@ void SetFixedSutekoho(){
 				prefix_sutekoho_count++;
 
 				// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
-				// tmp_sutekoho_priority = sutekoho_priority[tmp_count] + sutekoho_nearby_hai_count[tmp_count];
 				tmp_sutekoho_priority = sutekoho_priority[tmp_count];
 					if( tmp_fixed_sutekoho_priority >= tmp_sutekoho_priority){
 					fixed_sutekoho_num = tmp_count;
@@ -2734,7 +2731,6 @@ void SetFixedSutekoho(){
 				prefix_sutekoho_count++;
 
 				// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
-				// tmp_sutekoho_priority = sutekoho_priority[tmp_count] + sutekoho_nearby_hai_count[tmp_count];
 				tmp_sutekoho_priority = sutekoho_priority[tmp_count];
 					if( tmp_fixed_sutekoho_priority >= tmp_sutekoho_priority){
 					fixed_sutekoho_num = tmp_count;
