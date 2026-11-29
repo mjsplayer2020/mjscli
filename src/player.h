@@ -1,12 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * バージョン     ： 0.0.0.0.12(現物オリテーブル定義)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.h
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/11/21 12:32:50
+ * 最終更新日     ： 2026/11/29 11:15:20
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -70,6 +70,19 @@ typedef enum {
 
 } LBPlyTehaiMode;
 
+// プレーヤーオリモード
+typedef enum {
+
+	PLY_ORIMODE_NO_MODE = 0,            // 00:状態なし
+	PLY_ORIMODE_ORINASHI,               // 01:オリなし
+	PLY_ORIMODE_MAWASHI_GENBUTSU,       // 01:回し・現物
+	PLY_ORIMODE_MAWASHI_SUZI,           // 02:回し・スジ
+	PLY_ORIMODE_BETAORI_GENBUTSU,       // 01:ベタオリ・現物
+	PLY_ORIMODE_BETAORI_SUZI,           // 02:ベタオリ・スジ
+	PLY_ORIMODE_TEZUMARI,               // 02:手詰まり
+
+} LBPlyOriMode;
+
 /* ---------------------------------------------------------------------------------------------- */
 // static変数定義
 /* ---------------------------------------------------------------------------------------------- */
@@ -97,7 +110,7 @@ typedef enum {
 
 	// プレーヤ席ID
 	static int ply_id;                            // 自分のプレーヤ番号
-	static int ply_id_shimo;                      // 下家のプレーヤ番号
+	static int ply_id_kamicha;                    // 上家のプレーヤ番号
 
 	// プレーヤの家情報
 	static int kyoku_index;                       // 局INDEX(内部処理用)
@@ -289,23 +302,33 @@ typedef enum {
 	static bool ply_tehai_naki_stat;              // 鳴き許可
 	static bool ply_yakuhai_stat;                 // 役牌の保持有無
 
+	// -----------------------------
+	// オリステータス
+	// -----------------------------
+
 	// オリステータス
 	static bool ply_tehai_ori_stat;               // オリ状態
 	static int  ply_ori_algo_num;                 // オリアルゴリズム番号
 	static int  ply_ori_hai;                      // オリ状態の候補オリ牌
 	static bool ply_ori_aka;                      // オリ状態の候補オリ牌の赤牌有無
-	static int  fixed_riichi_ply;                 // オリを定義するプレーヤ
+	static int  fixed_riichi_ply;                 // オリ定義プレーヤ
 
 	// オリ牌ランクテーブル(オリ候補牌定義)
 	static int orihai_count;                           // オリ牌枚数
 	static int orihai_num[SUTE_KOHO_MAX_COUNT];        // 手牌番号
 	static int orihai_ranknum[SUTE_KOHO_MAX_COUNT];    // 手牌内のランク順位
 
+	// 現物ステータス
+	static int mawashi_genbutsu_orihai_count[PLAYER_MAX];                       // オリ牌枚数(回し状態)
+	static int mawashi_genbutsu_orihai_hai[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 手牌番号
+	static int betaori_genbutsu_orihai_count[PLAYER_MAX];                       // オリ牌枚数(ベタオリ状態)
+	static int betaori_genbutsu_orihai_hai[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 手牌番号
+
 	// スジ壁ステータス
-	static bool suzi[PLAYER_MAX][3][7];           // スジ(1-7×3色)
-	static bool urasuzi[PLAYER_MAX][3][7];        // 裏スジ(1-7×3色)
-	static bool kabe[PLAYER_MAX][3][4];           // 壁情報(2,3,7,8)
-	static bool aidayonken[PLAYER_MAX][3][6];     // 間四軒情報(1-6×3色)
+	// static bool suzi[PLAYER_MAX][3][7];           // スジ(1-7×3色)
+	// static bool urasuzi[PLAYER_MAX][3][7];        // 裏スジ(1-7×3色)
+	// static bool kabe[PLAYER_MAX][3][4];           // 壁情報(2,3,7,8)
+	// static bool aidayonken[PLAYER_MAX][3][6];     // 間四軒情報(1-6×3色)
 
 	// -----------------------------
 	// 鳴き候補(和了牌候補)テーブル
@@ -419,13 +442,15 @@ typedef enum {
 
 	// 3-1.(メイン関数)自摸処理
 	void PlyActTsumo(struct MJSPlyInfo *pinfo, int tmp_tsumo_hai, bool tmp_tsumo_aka);   // 自摸時捨牌決定(メイン)
-	void PlyChkAISutehai();                                                              // (サブ)戦略を含めた捨牌設定
 
 	// 3-1.(サブ処理)オリ確認
 	void PlyChkTehaiOri();              // 手牌オリ確認
-	void set_ori_stat();                // オリ条件確認
-	void set_ori_info();                // オリ情報定義(オリランク牌、スジ壁情報)
-	void set_ori_hai();                 // オリ牌設定
+	void set_ori_stat();                // 1.オリ条件確認
+	void set_genbutsu_stat();           // 2.現物情報定義
+	void set_ori_hai();                 // 3.オリ牌設定
+
+	void old_set_ori_info();            // (旧版)オリ情報定義
+	void old_set_ori_hai();             // (旧版)オリ牌設定
 
 	// 3-1.(サブ処理)アクション確認
 	void PlyChkAnkan(int tmp_tsumo_hai, bool tmp_tsumo_aka);          // 暗槓確認
@@ -483,13 +508,13 @@ typedef enum {
 	void ChkTsumoAriShanten();                         // 自摸有り(自摸後、捨牌前)状態の向聴数確認：捨牌候補算出
 	void ChkTsumoNashiShanten();                       // 自摸無し(捨牌後、自摸前)状態の向聴数確認：鳴きテーブル情報格納
 
-void set_nakikoho_tbl();
+	void set_nakikoho_tbl();
 	void SetSutekohoPriority();                        // 捨牌候補の優先順位算出
 	void SetFixedSutekoho();                           // 最終捨牌候補の算出
 
 	// 期待値計算
 	void set_tsumoari_kitaichi();                      // 自摸有り時の期待値
-	void set_tenpai_kitaichi();        // 自摸無し時のテンパイ期待値
+	void set_tenpai_kitaichi();                        // 自摸無し時のテンパイ期待値
 	void set_1shanten_kitaichi();                      // 自摸無し時の1シャンテン期待値
 
 	// -----------------------------

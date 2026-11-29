@@ -1,12 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.11(若葉プレ公開版)
+ * バージョン     ： 0.0.0.0.12(現物オリテーブル定義)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.c
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/11/21 12:32:50
+ * 最終更新日     ： 2026/11/29 11:15:20
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -24,8 +24,8 @@ void PlyActTakuStart(int tmp_ply_id, int tmp_init_score, int tmp_aka_man_max, in
 	// ----------------------------------------
 
 	// 結果表示モードの設定
-	// print_ply_mode = 999;
-	print_ply_mode = 0;
+	print_ply_mode = 999;
+	// print_ply_mode = 0;
 
 	// プレーヤタイプ設定
 	ply_type = PLYCHAR_WAKABA;
@@ -41,7 +41,7 @@ void PlyActTakuStart(int tmp_ply_id, int tmp_init_score, int tmp_aka_man_max, in
 	ply_id = tmp_ply_id;
 
 	// 下家のプレーヤ番号を設定
-	ply_id_shimo = ( tmp_ply_id + 3 ) % 4;
+	ply_id_kamicha = ( tmp_ply_id + 3 ) % 4;
 
 	// ----------------------------------------
 	// 赤牌情報定義
@@ -161,27 +161,6 @@ void PlyActKyokuStart(int tmp_kaze, int tmp_kyoku, int tmp_honba, int tmp_riichi
 		// リーチ時の捨牌巡目
 		for(int tmp_ply2 = 0; tmp_ply2 < PLAYER_MAX; tmp_ply2++){
 			postriichi_turn_count[tmp_ply][tmp_ply2] = 999;
-		}
-
-		// スジ壁情報
-		for(int tmp_i = 0; tmp_i < AKA_TYPE_MAX_COUNT; tmp_i++){
-
-			// スジ初期化
-			for(int tmp_j = 0; tmp_j < 7; tmp_j++){
-				suzi[tmp_ply][tmp_i][tmp_j] = false;
-				urasuzi[tmp_ply][tmp_i][tmp_j] = false;
-			}
-
-			// 壁初期化
-			for(int tmp_j = 0; tmp_j < 4; tmp_j++){
-				kabe[tmp_ply][tmp_i][tmp_j] = false;
-			}
-
-			// 間四軒初期化
-			for(int tmp_j = 0; tmp_j < 6; tmp_j++){
-				aidayonken[tmp_ply][tmp_i][tmp_j] = false;
-			}
-
 		}
 
 	}
@@ -328,9 +307,6 @@ void PlyActTsumo(struct MJSPlyInfo *pinfo, int tmp_tsumo_hai, bool tmp_tsumo_aka
 	// 自摸有の向聴算出
 	ChkTsumoAriShanten();
 
-	// 捨牌決定
-	// PlyChkAISutehai();
-
 	// オリ状態の確認
 	PlyChkTehaiOri();
 
@@ -338,10 +314,12 @@ void PlyActTsumo(struct MJSPlyInfo *pinfo, int tmp_tsumo_hai, bool tmp_tsumo_aka
 	// 結果表示：自摸有り手牌情報
 	// ----------------------------------------
 	if( print_ply_mode > 0){
+
 		// 自摸有り手牌情報詳細
 		print_tsumoari_tehai_info();
 		// オリ情報
 		print_ori_info();
+
 	}
 
 	// ----------------------------------------
@@ -534,7 +512,7 @@ void PlyChkKakan(int tmp_tsumo_hai, bool tmp_tsumo_aka){
 /* ---------------------------------------------------------------------------------------------- */
 void PlyChkTsumoSute(){
 
-	// オリ状態確認(「オリモードである」且つ「リーチ宣言していない」)
+	// オリ状態確認(「オリモードである」且つ「リーチしていない」)
 	if(ply_tehai_ori_stat == true && ply_riichi_mode == 0){
 		ply_sute_hai = ply_ori_hai;
 	}else{
@@ -612,35 +590,42 @@ void PlyChkTehaiOri(){
 	ply_tehai_ori_stat = false;
 
 	// ----------------------------------------
-	// 0.(前提条件)手牌状態(シャンテン数確認)
+	// 1.オリ有無確認
 	// ----------------------------------------
 
 	// 相手プレーヤの内の誰かがリーチしているのか？
 	if( ply_riichi_stat[0] == true || ply_riichi_stat[1] == true || ply_riichi_stat[2] == true || ply_riichi_stat[3] == true){
 
-		// 自分がリーチしてない且つリーチ宣言前なら降り状態確認
+		// 自分がリーチしてない且つリーチしていないならオリ状態確認
 		if(ply_riichi_stat[ply_id] != true && ply_riichi_mode == 0){
-
 			// オリ状態確認
 			set_ori_stat();
-
 		}
+
 	}
 
 	// ----------------------------------------
-	// オリ牌選択
+	// 2.オリ情報定義
+	// ----------------------------------------
+
+	// オリ情報定義(現物・スジ確認)
+	set_genbutsu_stat();
+
+	// ----------------------------------------
+	// 3.オリ牌選択
 	// ----------------------------------------
 
 	// オリモードならば、オリ牌選択
 	if (ply_tehai_ori_stat == true ){
 
-		// オリ情報定義
-		set_ori_info();
+		// (旧版)オリ情報定義
+		old_set_ori_info();
 
-		// オリ牌選択
-		set_ori_hai();
+		// (旧版)オリ牌選択
+		old_set_ori_hai();
 
 	}
+
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -708,8 +693,10 @@ void set_ori_stat(){
 			// 2シャンテン以下なら
 			// ----------------------------------------
 			}else{
+
 				// オリモード
 				ply_tehai_ori_stat = true;
+
 			}
 
 		// 6順目以内なら押しモード
@@ -717,20 +704,104 @@ void set_ori_stat(){
 
 			// 押しモード
 			ply_tehai_ori_stat = false;
+
 		}
 
 	// リーチプレーヤが二人以上いる→ベタオリモード
 	}else{
+
 		// オリモード
 		ply_tehai_ori_stat = true;
+
 	}
 
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-// オリ情報定義(オリランク牌、スジ壁情報)
+// 現物情報定義
 /* ---------------------------------------------------------------------------------------------- */
-void set_ori_info(){
+void set_genbutsu_stat(){
+
+	// ----------------------------------------
+	// 初期化
+	// ----------------------------------------
+	for(int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++){
+		mawashi_genbutsu_orihai_count[tmp_ply] = 0;
+		betaori_genbutsu_orihai_count[tmp_ply] = 0;
+	}
+
+	// ----------------------------------------
+	// 1.回し牌確認
+	// ----------------------------------------
+
+	// 捨候補ごとに確認
+	for(int tmp_sutekoho_num = 0; tmp_sutekoho_num < prefix_sutekoho_count; tmp_sutekoho_num++){
+
+		// 1-1.)それぞれの現物確認
+		for(int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++){
+			for(int tmp_sutehai_num = 0; tmp_sutehai_num < ply_kawa_count[tmp_ply]; tmp_sutehai_num++){
+
+				// 1-1-1.)現物確認
+				if( tmp_ply != ply_id &&   // 自分ではない
+				    kawa[tmp_ply][tmp_sutehai_num] == sutekoho_hai[prefix_sutekoho_num[tmp_sutekoho_num]]){
+
+					// 重複確認
+					if(  mawashi_genbutsu_orihai_count[tmp_ply] == 0 ||
+						(mawashi_genbutsu_orihai_count[tmp_ply] > 0 && mawashi_genbutsu_orihai_hai[tmp_ply][mawashi_genbutsu_orihai_count[tmp_ply]-1] != kawa[tmp_ply][tmp_sutehai_num])){
+
+						// 牌番号導入
+						mawashi_genbutsu_orihai_hai[tmp_ply][mawashi_genbutsu_orihai_count[tmp_ply]] = kawa[tmp_ply][tmp_sutehai_num];
+
+						// 回し現物カウント
+						mawashi_genbutsu_orihai_count[tmp_ply]++;
+					}
+				}
+
+				// 1-1-2.)スジ確認
+
+			}
+		}
+
+		// 1-2.)リーチ後の現物確認
+		for(int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++){
+
+			//全プレーヤーの状態確認
+			for(int tmp_ply2 = 0; tmp_ply2 < PLAYER_MAX; tmp_ply2++){
+				for(int tmp_sutehai_num =  postriichi_turn_count[tmp_ply][tmp_ply2]; tmp_sutehai_num < ply_kawa_count[tmp_ply2]; tmp_sutehai_num++){
+
+					// 1-2-1.)現物確認
+					if( kawa[tmp_ply2][tmp_sutehai_num] == sutekoho_hai[prefix_sutekoho_num[tmp_sutekoho_num]]){
+
+						// 重複確認
+						if(  mawashi_genbutsu_orihai_count[tmp_ply] == 0 ||
+							(mawashi_genbutsu_orihai_count[tmp_ply] > 0 && mawashi_genbutsu_orihai_hai[tmp_ply][mawashi_genbutsu_orihai_count[tmp_ply]-1] != kawa[tmp_ply2][tmp_sutehai_num])){
+
+							// 牌番号導入
+							mawashi_genbutsu_orihai_hai[tmp_ply][mawashi_genbutsu_orihai_count[tmp_ply]] = kawa[tmp_ply2][tmp_sutehai_num];
+
+							// 回し現物カウント
+							mawashi_genbutsu_orihai_count[tmp_ply]++;
+						}
+					}
+
+					// 1-2-2.)スジ確認
+
+				}
+			}
+		}
+	}
+
+	// ----------------------------------------
+	// 2.ベタオリ確認
+	// ----------------------------------------
+
+
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+// オリ情報定義
+/* ---------------------------------------------------------------------------------------------- */
+void old_set_ori_info(){
 
 	// ----------------------------------------
 	// 変数定義
@@ -801,7 +872,7 @@ void set_ori_info(){
 /* ---------------------------------------------------------------------------------------------- */
 // オリ牌選択
 /* ---------------------------------------------------------------------------------------------- */
-void set_ori_hai(){
+void old_set_ori_hai(){
 
 	// ----------------------------------------
 	// 変数定義
@@ -1384,7 +1455,7 @@ void PlyChkNaki(struct MJSPlyInfo *pinfo, int suteply, int hai, bool tmp_aka){
 			// ----------------------------------------
 			}else if( nakikoho_tbl_yesno[tmp_i] == true   &&     // 鳴きテーブルが可能であるのか？
 			          nakikoho_tbl_act[tmp_i]   == ACTCHI &&     // 鳴きアクションがポンであるのか？
-			          suteply == ply_id_shimo             &&     // 捨牌プレーヤが下家であるのか？
+			          suteply == ply_id_kamicha             &&     // 捨牌プレーヤが下家であるのか？
 			          kyoku_tsumo_count != 70){                  // 鳴きタイミングがラス牌でないのか？
 
 				// アクション設定
@@ -1554,9 +1625,6 @@ void PlyChkNakiSute(struct MJSPlyInfo *pinfo){
 
 	// 自摸有の向聴算出
 	ChkTsumoAriShanten();
-
-	// 捨牌決定
-	// PlyChkAISutehai();
 
 	// 鳴き捨牌アクション時点ではオリは行わない
 	// PlyChkTehaiOri();
@@ -3169,7 +3237,7 @@ void print_taku_start(){
 
 	// ply_id(起家)情報
 	fprintf(stderr,"ply_id = %d\n", ply_id);
-	fprintf(stderr,"ply_id_shimo = %d\n", ply_id_shimo);
+	fprintf(stderr,"ply_id_kamicha = %d\n", ply_id_kamicha);
 
 	// 赤牌情報
 	for(int tmp_i = 0; tmp_i < 3; tmp_i++){
@@ -3191,6 +3259,9 @@ void print_kyoku_start(){
 
 	// 局INDEX情報
 	fprintf(stderr,"kyoku_index = %d\n", kyoku_index);
+
+	// ply_id情報
+	fprintf(stderr,"ply_id = %d\n", ply_id);
 
 	// 局情報
 	fprintf(stderr,"---\n");
@@ -3352,11 +3423,6 @@ void print_kawa_line(){
 
 	}
 
-	// 区切り線
-	// print_separator();
-
-	// 表示牌情報
-
 }
 
 /* ---------------------------------------------------------------------------------------------- */
@@ -3367,11 +3433,55 @@ void print_ori_info(){
 	// 区切り線
 	print_separator();
 
+	// プレfix捨候補表示
+	fprintf(stderr,"プレfix捨牌候補：%d枚\n", prefix_sutekoho_count);
+
+	// プレfix捨候補番号
+	fprintf(stderr,"プレfix捨牌候補番号：");
+	for(int tmp_i = 0; tmp_i < prefix_sutekoho_count; tmp_i++){
+		fprintf(stderr,"%2d ", prefix_sutekoho_num[tmp_i]+1);
+	}
+
+	// 改行
+	fprintf(stderr,"\n");
+
+	// プレfix捨候補牌
+	fprintf(stderr,"プレfix捨候補牌：");
+	for(int tmp_i = 0; tmp_i < prefix_sutekoho_count; tmp_i++){
+		fprintf(stderr,"%2d ", sutekoho_hai[prefix_sutekoho_num[tmp_i]]);
+	}
+
+	// 改行
+	fprintf(stderr,"\n");
+
+	// 区切り線
+	print_separator();
+
+	// 回し牌のオリ牌
+	fprintf(stderr,"オリ牌候補(回し牌)：\n");
+	for(int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++){
+
+		// 枚数
+		fprintf(stderr,"ply_id %d：%d枚：  ", tmp_ply, mawashi_genbutsu_orihai_count[tmp_ply]);
+		// オリ候補牌
+		for(int tmp_i = 0; tmp_i < mawashi_genbutsu_orihai_count[tmp_ply]; tmp_i++){
+			fprintf(stderr,"%2d ", mawashi_genbutsu_orihai_hai[tmp_ply][tmp_i]);
+		}
+
+		// 改行
+		fprintf(stderr,"\n");
+
+	}
+
+	// 区切り線
+	print_separator();
+
 	// オリステータスであるなら
 	if (ply_tehai_ori_stat == true){
 
 		// オリ有効
 		fprintf(stderr,"オリ状態：有効\n");
+		fprintf(stderr,"オリ定義プレーヤ：%d\n", fixed_riichi_ply);
 		fprintf(stderr,"オリ番号：%d\n", ply_ori_algo_num);
 
 		// オリ牌表示
@@ -3382,8 +3492,10 @@ void print_ori_info(){
 		}
 
 	}else{
+
 		// オリ無効
 		fprintf(stderr,"オリ状態：無効\n");
+
 	}
 
 	// 区切り線
@@ -3400,18 +3512,23 @@ void print_ori_info(){
 
 			// 各プレーヤの巡目
 			for(int tmp_ply2=0; tmp_ply2 < PLAYER_MAX; tmp_ply2++){
-				fprintf(stderr,"id_%d_Riichi_junme:%2d ",tmp_ply, postriichi_turn_count[tmp_ply][tmp_ply2]);
+				fprintf(stderr,"id_%d_Riichi_junme:%2d ", tmp_ply2, postriichi_turn_count[tmp_ply][tmp_ply2]);
 			}
 
 		}else{
+
 			// リーチ状態
 			fprintf(stderr,"id:%d Riichi:false ",tmp_ply);
+
 		}
 
 		// 改行
 		fprintf(stderr,"\n");
 
 	}
+
+	// 河情報
+	print_kawa_line();
 
 }
 
@@ -3424,7 +3541,7 @@ void print_tsumoari_tehai_info(){
 	print_separator();
 
 	// 自摸有り表記
-	fprintf(stderr,"手牌情報：自摸有り\n");
+	fprintf(stderr,"手牌情報：[自摸有り]\n");
 	fprintf(stderr,"自摸回数：%d\n", kyoku_tsumo_count);
 
 	// 有効牌
@@ -3464,7 +3581,7 @@ void print_tsumonashi_tehai_info(){
 
 	// 自摸あり表記
 	print_separator();
-	fprintf(stderr,"手牌情報：自摸無し\n");
+	fprintf(stderr,"手牌情報：[自摸無し]\n");
 
 	// 有効牌
 	fprintf(stderr,"向聴数：%d向聴\n"  , shanten_normal);
@@ -3547,7 +3664,7 @@ void print_tsumonashi_tehai_info(){
 		fprintf(stderr,"\n");
 
 		// 区切り文字
-		fprintf(stderr,"====\n");
+		fprintf(stderr,"---\n");
 
 	}
 
