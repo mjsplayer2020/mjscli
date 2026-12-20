@@ -1,12 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.12(現物オリテーブル定義)
+ * バージョン     ： 0.0.0.0.13(スジ処理実装)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.h
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/11/29 11:15:20
+ * 最終更新日     ： 2026/12/20 15:01:58
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -74,12 +74,12 @@ typedef enum {
 typedef enum {
 
 	PLY_ORIMODE_NO_MODE = 0,            // 00:状態なし
-	PLY_ORIMODE_ORINASHI,               // 01:オリなし
-	PLY_ORIMODE_MAWASHI_GENBUTSU,       // 01:回し・現物
-	PLY_ORIMODE_MAWASHI_SUZI,           // 02:回し・スジ
-	PLY_ORIMODE_BETAORI_GENBUTSU,       // 01:ベタオリ・現物
-	PLY_ORIMODE_BETAORI_SUZI,           // 02:ベタオリ・スジ
-	PLY_ORIMODE_TEZUMARI,               // 02:手詰まり
+	PLY_ORIMODE_ORINASHI,               // 01:オリなし(ツッパリモード)
+	PLY_ORIMODE_MAWASHI_GENBUTSU,       // 02:回し・現物
+	PLY_ORIMODE_MAWASHI_SUZI,           // 03:回し・スジ
+	PLY_ORIMODE_BETAORI_GENBUTSU,       // 04:ベタオリ・現物
+	PLY_ORIMODE_BETAORI_SUZI,           // 05:ベタオリ・スジ
+	PLY_ORIMODE_TEZUMARI,               // 06:手詰まり
 
 } LBPlyOriMode;
 
@@ -313,22 +313,28 @@ typedef enum {
 	static bool ply_ori_aka;                      // オリ状態の候補オリ牌の赤牌有無
 	static int  fixed_riichi_ply;                 // オリ定義プレーヤ
 
-	// オリ牌ランクテーブル(オリ候補牌定義)
-	static int orihai_count;                           // オリ牌枚数
-	static int orihai_num[SUTE_KOHO_MAX_COUNT];        // 手牌番号
-	static int orihai_ranknum[SUTE_KOHO_MAX_COUNT];    // 手牌内のランク順位
+	// 現物ステータス(回し牌)
+	static int mawashi_genbutsu_orihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 現物牌番号(回し状態)
+	static int mawashi_genbutsu_orihai_count[PLAYER_MAX];                            // 現物牌枚数(回し状態)
+	static int mawashi_genbutsu_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];   // スジ牌番号(回し状態)
+	static int mawashi_genbutsu_suzihai_count[PLAYER_MAX];                           // スジ牌枚数(回し状態)
 
-	// 現物ステータス
-	static int mawashi_genbutsu_orihai_count[PLAYER_MAX];                       // オリ牌枚数(回し状態)
-	static int mawashi_genbutsu_orihai_hai[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 手牌番号
-	static int betaori_genbutsu_orihai_count[PLAYER_MAX];                       // オリ牌枚数(ベタオリ状態)
-	static int betaori_genbutsu_orihai_hai[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 手牌番号
+	// 現物ステータス(ベタオリ)
+	static int betaori_genbutsu_orihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 現物牌番号(ベタオリ状態)
+	static int betaori_genbutsu_orihai_count[PLAYER_MAX];                            // 現物牌枚数(ベタオリ状態)
+	static int betaori_genbutsu_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // スジ牌番号(ベタオリ状態)
+	static int betaori_genbutsu_suzihai_count[PLAYER_MAX];                            // スジ牌枚数(ベタオリ状態)
 
 	// スジ壁ステータス
 	// static bool suzi[PLAYER_MAX][3][7];           // スジ(1-7×3色)
 	// static bool urasuzi[PLAYER_MAX][3][7];        // 裏スジ(1-7×3色)
 	// static bool kabe[PLAYER_MAX][3][4];           // 壁情報(2,3,7,8)
 	// static bool aidayonken[PLAYER_MAX][3][6];     // 間四軒情報(1-6×3色)
+
+	// オリ牌ランクテーブル(オリ候補牌定義)
+	static int orihai_count;                           // オリ牌枚数
+	static int orihai_num[SUTE_KOHO_MAX_COUNT];        // 手牌番号
+	static int orihai_ranknum[SUTE_KOHO_MAX_COUNT];    // 手牌内のランク順位
 
 	// -----------------------------
 	// 鳴き候補(和了牌候補)テーブル
@@ -445,10 +451,20 @@ typedef enum {
 
 	// 3-1.(サブ処理)オリ確認
 	void PlyChkTehaiOri();              // 手牌オリ確認
-	void set_ori_stat();                // 1.オリ条件確認
-	void set_genbutsu_stat();           // 2.現物情報定義
-	void set_ori_hai();                 // 3.オリ牌設定
+	void set_ori_stat();                // 1. オリ条件確認
+	void set_genbutsu_stat();           // 2. 現物情報定義
+	void set_ori_hai();                 // 3. オリ牌設定
 
+	// 3-1.(サブ処理)相手リーチ時のオリ牌定義
+	void set_hitori_riichi_orihai();    // 一人リーチのオリ牌定義
+	void set_futari_riichi_orihai();    // 二人リーチのオリ牌定義
+	void set_sannin_riichi_orihai();    // 三人リーチのオリ牌定義
+
+	void set_hitori_riichi_orihai_preexec(int ply_id1);                              // (サブ処理)一人リーチのオリ牌定義(プレフィックス処理のみ)
+	void set_futari_riichi_orihai_preexec(int ply_id1, int ply_id2);                 // (サブ処理)二人リーチのオリ牌定義(プレフィックス処理のみ)
+	void set_sannin_riichi_orihai_preexec(int ply_oya, int ply_id1, int ply_id2);    // (サブ処理)三人リーチのオリ牌定義(プレフィックス処理のみ)
+
+	// 旧版・削除用
 	void old_set_ori_info();            // (旧版)オリ情報定義
 	void old_set_ori_hai();             // (旧版)オリ牌設定
 
