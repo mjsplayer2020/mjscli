@@ -1,12 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.13(スジ処理実装)
+ * バージョン     ： 0.0.0.0.14(ベタオリ実装)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.h
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/12/20 15:01:58
+ * 最終更新日     ： 2026/12/27 16:22:45
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -111,6 +111,7 @@ typedef enum {
 	// プレーヤ席ID
 	static int ply_id;                            // 自分のプレーヤ番号
 	static int ply_id_kamicha;                    // 上家のプレーヤ番号
+	static int ply_id_oya;                        // 親のプレーヤ番号
 
 	// プレーヤの家情報
 	static int kyoku_index;                       // 局INDEX(内部処理用)
@@ -311,19 +312,19 @@ typedef enum {
 	static int  ply_ori_algo_num;                 // オリアルゴリズム番号
 	static int  ply_ori_hai;                      // オリ状態の候補オリ牌
 	static bool ply_ori_aka;                      // オリ状態の候補オリ牌の赤牌有無
-	static int  fixed_riichi_ply;                 // オリ定義プレーヤ
+	static int  fixed_riichi_ply;                 // オリ向けリーチ固定プレーヤ番号
 
 	// 現物ステータス(回し牌)
-	static int mawashi_genbutsu_orihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 現物牌番号(回し状態)
-	static int mawashi_genbutsu_orihai_count[PLAYER_MAX];                            // 現物牌枚数(回し状態)
-	static int mawashi_genbutsu_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];   // スジ牌番号(回し状態)
-	static int mawashi_genbutsu_suzihai_count[PLAYER_MAX];                           // スジ牌枚数(回し状態)
+	static int mawashi_genbutsu_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];      // 現物牌番号(回し状態)
+	static int mawashi_genbutsu_count[PLAYER_MAX];                              // 現物牌枚数(回し状態)
+	static int mawashi_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];       // スジ牌番号(回し状態)
+	static int mawashi_suzihai_count[PLAYER_MAX];                               // スジ牌枚数(回し状態)
 
 	// 現物ステータス(ベタオリ)
-	static int betaori_genbutsu_orihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // 現物牌番号(ベタオリ状態)
-	static int betaori_genbutsu_orihai_count[PLAYER_MAX];                            // 現物牌枚数(ベタオリ状態)
-	static int betaori_genbutsu_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];    // スジ牌番号(ベタオリ状態)
-	static int betaori_genbutsu_suzihai_count[PLAYER_MAX];                            // スジ牌枚数(ベタオリ状態)
+	static int betaori_genbutsu_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];      // 現物牌番号(ベタオリ状態)
+	static int betaori_genbutsu_count[PLAYER_MAX];                              // 現物牌枚数(ベタオリ状態)
+	static int betaori_suzihai_koho_num[PLAYER_MAX][SUTE_KOHO_MAX_COUNT];       // スジ牌番号(ベタオリ状態)
+	static int betaori_suzihai_count[PLAYER_MAX];                               // スジ牌枚数(ベタオリ状態)
 
 	// スジ壁ステータス
 	// static bool suzi[PLAYER_MAX][3][7];           // スジ(1-7×3色)
@@ -429,8 +430,8 @@ typedef enum {
 	void PlyActTakuEnd();                         // 卓終了処理
 
 	// 1-2.局開始・終了
-	void PlyActKyokuStart(int  tmp_kaze,          // 局番号
-	                      int  tmp_kyoku,         // 場風の牌番号
+	void PlyActKyokuStart(int  tmp_kaze,          // 場風の牌番号
+	                      int  tmp_kyoku,         // 局番号
 	                      int  tmp_honba,         // 本場
 	                      int  tmp_riichibo,      // リーチ棒の本数
 	                      int  tmp_ie,            // プレーヤの家番号
