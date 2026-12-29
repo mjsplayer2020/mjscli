@@ -1,12 +1,12 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.14(ベタオリ実装)
+ * バージョン     ： 0.0.0.0.15(オリ牌実装(1))
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.c
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/12/27 16:22:45
+ * 最終更新日     ： 2026/12/29 11:08:09
  * 
  * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
  * 
@@ -24,8 +24,8 @@ void PlyActTakuStart(int tmp_ply_id, int tmp_init_score, int tmp_aka_man_max, in
 	// ----------------------------------------
 
 	// 結果表示モードの設定
-	print_ply_mode = 999;
-	// print_ply_mode = 0;
+	// print_ply_mode = 999;
+	print_ply_mode = 0;
 
 	// プレーヤタイプ設定
 	ply_type = PLYCHAR_WAKABA;
@@ -530,6 +530,7 @@ void PlyChkTsumoSute(){
 
 	// オリ状態確認(「オリモードである」且つ「リーチしていない」)
 	if(ply_tehai_ori_stat == true && ply_riichi_mode == 0){
+		// ply_sute_hai = old_ply_ori_hai;
 		ply_sute_hai = ply_ori_hai;
 	}else{
 		// 捨牌確定
@@ -605,6 +606,9 @@ void PlyChkTehaiOri(){
 	// ----------------------------------------
 	ply_tehai_ori_stat = false;
 
+	// オリモード設定(ツッパリ)
+	ply_tehai_ori_mode = PLY_ORIMODE_ORINASHI;
+
 	// ----------------------------------------
 	// 1.オリ有無確認
 	// ----------------------------------------
@@ -614,8 +618,10 @@ void PlyChkTehaiOri(){
 
 		// 自分がリーチしてない且つリーチしていないならオリ状態確認
 		if(ply_riichi_stat[ply_id] != true && ply_riichi_mode == 0){
+
 			// オリ状態確認
 			set_ori_stat();
+
 		}
 
 	}
@@ -631,13 +637,16 @@ void PlyChkTehaiOri(){
 	// 3.オリ牌選択
 	// ----------------------------------------
 
+	// オリ牌選択
+	set_ori_hai();
+
 	// オリモードならば、オリ牌選択
 	if (ply_tehai_ori_stat == true ){
 
-		// (旧版)オリ情報定義
+		// (削除用)オリ情報定義
 		old_set_ori_info();
 
-		// (旧版)オリ牌選択
+		// (削除用)オリ牌選択
 		old_set_ori_hai();
 
 	}
@@ -654,37 +663,39 @@ void set_ori_stat(){
 	// ----------------------------------------
 
 	// リーチプレーヤ初期化
-	fixed_riichi_ply = 0;  // オリを定義するプレーヤ
+	fixed_riichi_ply1 = 999;  // オリを定義するプレーヤ(1)
+	fixed_riichi_ply2 = 999;  // オリを定義するプレーヤ(2)
 
 	// ----------------------------------------
 	// リーチプレーヤ定義
 	// ----------------------------------------
-
-	// 一人の相手リーチプレーヤを決めて、そのプレーヤの捨牌からオリ牌を決める
-	// その他2名の捨牌は考慮しない
 
 	// リーチプレーヤ人数の確認
 	if(ply_riichi_stat_count > 0){
 
 		// 親プレーヤがリーチをしているか？
 		if( ply_riichi_stat[ply_id_oya] == true){
-
-					// 固定リーチプレーヤ番号の決定
-					fixed_riichi_ply = ply_id_oya;
-
-		}else{
-
-			// 子プレーヤからリーチプレーヤを任意に決定する
-			for( int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++ ){
-
-				if( ply_riichi_stat[tmp_ply] == true){
-					// 固定リーチプレーヤ番号の決定
-					fixed_riichi_ply = tmp_ply;
-					break;
-				}
-			}
-
+					fixed_riichi_ply1 = ply_id_oya;
 		}
+
+		// 子プレーヤがリーチをしているか？
+		for( int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++ ){
+
+			// 固定リーチプレーヤ番号の設定
+			if( tmp_ply != ply_id && 
+			    tmp_ply != ply_id_oya && 
+			    ply_riichi_stat[tmp_ply] == true){
+
+				// 既に定義されているかの確認
+				if( fixed_riichi_ply1 == 999){
+					fixed_riichi_ply1 = tmp_ply;
+				}else if( fixed_riichi_ply1 != 999 && fixed_riichi_ply2 == 999){
+					fixed_riichi_ply2 = tmp_ply;
+				}
+
+			}
+		}
+
 	}
 
 	// ----------------------------------------
@@ -1118,7 +1129,185 @@ void set_genbutsu_stat(){
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-// オリ情報定義
+// オリ牌選択
+/* ---------------------------------------------------------------------------------------------- */
+void set_ori_hai(){
+
+	// 一人リーチのオリ牌定義
+	set_hitori_riichi_orihai_preexec(fixed_riichi_ply1);
+
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+// (サブ処理)一人リーチのオリ牌定義(プレフィックス処理のみ)
+/* ---------------------------------------------------------------------------------------------- */
+void set_hitori_riichi_orihai_preexec(int ply_id1){
+
+	// 初期化
+	fixed_orikoho_num = 0;
+	int tmp_orikoho_priority = 999;
+	int tmp_fixed_orikoho_priority = 999;
+
+	// ----------------------------------------
+	// 1.) 回し・現物からのオリ牌確認
+	// ----------------------------------------
+	if (mawashi_genbutsu_count[ply_id1] > 0){
+
+		// オリモード設定(回し・現物)
+		ply_tehai_ori_mode = PLY_ORIMODE_MAWASHI_GENBUTSU;
+
+		// 初期化
+		tmp_orikoho_priority = 999;
+		tmp_fixed_orikoho_priority = 999;
+
+		// オリ候補牌の捨牌候補番号の設定
+		for(int tmp_count = 0; tmp_count < mawashi_genbutsu_count[ply_id1]; tmp_count++){
+
+			// 牌プライオリティの仮置き
+			tmp_orikoho_priority = sutekoho_priority[mawashi_genbutsu_koho_num[ply_id1][tmp_count]];
+
+			// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
+			if( tmp_fixed_orikoho_priority >= tmp_orikoho_priority ){
+				fixed_orikoho_num = mawashi_genbutsu_koho_num[ply_id1][tmp_count];
+				tmp_fixed_orikoho_priority = tmp_orikoho_priority;
+			}
+
+		}
+
+		// オリ候補牌の設定
+		ply_ori_hai = sutekoho_hai[fixed_orikoho_num];
+
+	// ----------------------------------------
+	// 2.) 回し・スジからのオリ牌確認
+	// ----------------------------------------
+	}else if(mawashi_genbutsu_count[ply_id1] == 0 &&
+	         mawashi_suzihai_count[ply_id1]  >  0 ){
+
+		// オリモード設定(回し・スジ)
+		ply_tehai_ori_mode = PLY_ORIMODE_MAWASHI_SUZI;
+
+		// 初期化
+		tmp_orikoho_priority = 999;
+		tmp_fixed_orikoho_priority = 999;
+
+		// オリ候補牌の捨牌候補番号の設定
+		for(int tmp_count = 0; tmp_count < mawashi_suzihai_count[ply_id1]; tmp_count++){
+
+			// 牌プライオリティの仮置き
+			tmp_orikoho_priority = sutekoho_priority[mawashi_suzihai_koho_num[ply_id1][tmp_count]];
+
+			// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
+			if( tmp_fixed_orikoho_priority >= tmp_orikoho_priority ){
+				fixed_orikoho_num = mawashi_suzihai_koho_num[ply_id1][tmp_count];
+				tmp_fixed_orikoho_priority = tmp_orikoho_priority;
+			}
+
+		}
+
+		// オリ候補牌の設定
+		ply_ori_hai = sutekoho_hai[fixed_orikoho_num];
+
+	// ----------------------------------------
+	// 3.) ベタオリ・現物からのオリ牌確認
+	// ----------------------------------------
+	}else if(mawashi_genbutsu_count[ply_id1] == 0 &&
+	         mawashi_suzihai_count[ply_id1]  == 0 &&
+	         betaori_genbutsu_count[ply_id1] >  0 ){
+
+		// オリモード設定(ベタオリ・現物)
+		ply_tehai_ori_mode = PLY_ORIMODE_BETAORI_GENBUTSU;
+
+		// 初期化
+		tmp_orikoho_priority = 999;
+		tmp_fixed_orikoho_priority = 999;
+
+		// オリ候補牌の捨牌候補番号の設定
+		for(int tmp_count = 0; tmp_count < betaori_genbutsu_count[ply_id1]; tmp_count++){
+
+			// 牌プライオリティの仮置き
+			tmp_orikoho_priority = sutekoho_priority[betaori_genbutsu_koho_num[ply_id1][tmp_count]];
+
+			// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
+			if( tmp_fixed_orikoho_priority >= tmp_orikoho_priority ){
+				fixed_orikoho_num = betaori_genbutsu_koho_num[ply_id1][tmp_count];
+				tmp_fixed_orikoho_priority = tmp_orikoho_priority;
+			}
+
+		}
+
+		// オリ候補牌の設定
+		ply_ori_hai = sutekoho_hai[fixed_orikoho_num];
+
+	// ----------------------------------------
+	// 4.) ベタオリ・スジからのオリ牌確認
+	// ----------------------------------------
+	}else if(mawashi_genbutsu_count[ply_id1] == 0 &&
+	         mawashi_suzihai_count[ply_id1]  == 0 &&
+	         betaori_genbutsu_count[ply_id1] == 0 &&
+	         betaori_suzihai_count[ply_id1]  >  0 ){
+
+		// オリモード設定(ベタオリ・スジ)
+		ply_tehai_ori_mode = PLY_ORIMODE_BETAORI_SUZI;
+
+		// 初期化
+		tmp_orikoho_priority = 999;
+		tmp_fixed_orikoho_priority = 999;
+
+		// オリ候補牌の捨牌候補番号の設定
+		for(int tmp_count = 0; tmp_count < betaori_suzihai_count[ply_id1]; tmp_count++){
+
+			// 牌プライオリティの仮置き
+			tmp_orikoho_priority = sutekoho_priority[betaori_suzihai_koho_num[ply_id1][tmp_count]];
+
+			// 牌プライオリティ比較(プライオリティが一番低い候補を算出)
+			if( tmp_fixed_orikoho_priority >= tmp_orikoho_priority ){
+				fixed_orikoho_num = betaori_suzihai_koho_num[ply_id1][tmp_count];
+				tmp_fixed_orikoho_priority = tmp_orikoho_priority;
+			}
+
+		}
+
+		// オリ候補牌の設定
+		ply_ori_hai = sutekoho_hai[fixed_orikoho_num];
+
+	// ----------------------------------------
+	// 5.) 手詰まり
+	// ----------------------------------------
+	}else{
+
+		// オリモード設定(手詰まり)
+		ply_tehai_ori_mode = PLY_ORIMODE_TEZUMARI;
+
+		// オリ候補牌の設定(手詰まりなので、通常の捨牌)
+		ply_ori_hai = sutekoho_hai[fixed_sutekoho_num];
+
+	}
+
+	// ----------------------------------------
+	// 6.) 後処理
+	// ----------------------------------------
+
+		// 赤牌確認
+		if( ply_ori_hai == MAN5NUM || 
+		    ply_ori_hai == PIN5NUM || 
+		    ply_ori_hai == SOU5NUM ){ 
+
+			// オリ牌で黒牌がないなら
+			if( tehai[ply_ori_hai] - aka_count[(ply_ori_hai-5)/10] == 0){
+				ply_ori_aka = true;
+			}else{
+				ply_ori_aka = false;
+			}
+
+		// 赤牌でないなら
+		}else{
+			ply_ori_aka = false;
+		}
+
+}
+
+/* ---------------------------------------------------------------------------------------------- */
+// (削除予定)オリ情報定義
 /* ---------------------------------------------------------------------------------------------- */
 void old_set_ori_info(){
 
@@ -1189,7 +1378,7 @@ void old_set_ori_info(){
 }
 
 /* ---------------------------------------------------------------------------------------------- */
-// オリ牌選択
+// (削除予定)オリ牌選択
 /* ---------------------------------------------------------------------------------------------- */
 void old_set_ori_hai(){
 
@@ -1207,30 +1396,30 @@ void old_set_ori_hai(){
 	for( int tmp_i=0; tmp_i < orihai_count; tmp_i++ ){
 
 		// 相手リーチプレーヤの河確認
-		for( int tmp_j=0; tmp_j < ply_kawa_count[fixed_riichi_ply]; tmp_j++ ){
+		for( int tmp_j=0; tmp_j < ply_kawa_count[fixed_riichi_ply1]; tmp_j++ ){
 
-			// fixed_riichi_plyの河に捨牌があれば、それをオリ牌と定義する
-			if( orihai_num[tmp_i] == kawa[fixed_riichi_ply][tmp_j] ){
+			// fixed_riichi_ply1の河に捨牌があれば、それをオリ牌と定義する
+			if( orihai_num[tmp_i] == kawa[fixed_riichi_ply1][tmp_j] ){
 
 				// オリ牌定義
 				ply_ori_algo_num = 1;   // オリアルゴリズム番号
-				ply_ori_hai = kawa[fixed_riichi_ply][tmp_j];
+				old_ply_ori_hai = kawa[fixed_riichi_ply1][tmp_j];
 
 				// 赤牌確認
-				if( ply_ori_hai == MAN5NUM || 
-				    ply_ori_hai == PIN5NUM || 
-			        ply_ori_hai == SOU5NUM ){ 
+				if( old_ply_ori_hai == MAN5NUM || 
+				    old_ply_ori_hai == PIN5NUM || 
+			        old_ply_ori_hai == SOU5NUM ){ 
 
 					// オリ牌で黒牌がないなら
-					if( tehai[ply_ori_hai] - aka_count[(ply_ori_hai-5)/10] == 0){
-						ply_ori_aka = true;
+					if( tehai[old_ply_ori_hai] - aka_count[(old_ply_ori_hai-5)/10] == 0){
+						old_ply_ori_aka = true;
 					}else{
-						ply_ori_aka = false;
+						old_ply_ori_aka = false;
 					}
 
 				// 赤牌でないなら
 				}else{
-					ply_ori_aka = false;
+					old_ply_ori_aka = false;
 				}
 
 				// フラグ有効化
@@ -1259,29 +1448,29 @@ void old_set_ori_hai(){
 			for( int tmp_pnum=0; tmp_pnum < 4; tmp_pnum++ ){
 
 				// 相手リーチプレーヤの河確認
-				for( int tmp_j = postriichi_turn_count[fixed_riichi_ply][tmp_pnum]; tmp_j < ply_kawa_count[tmp_pnum]; tmp_j++ ){
+				for( int tmp_j = postriichi_turn_count[fixed_riichi_ply1][tmp_pnum]; tmp_j < ply_kawa_count[tmp_pnum]; tmp_j++ ){
 
-					// fixed_riichi_plyの河に捨牌があれば、それをオリ牌と定義する
+					// fixed_riichi_ply1の河に捨牌があれば、それをオリ牌と定義する
 					if( orihai_num[tmp_i] == kawa[tmp_pnum][tmp_j] ){
 
 						// オリ牌定義
 						ply_ori_algo_num = 2;   // オリアルゴリズム番号
-						ply_ori_hai = orihai_num[tmp_i];
+						old_ply_ori_hai = orihai_num[tmp_i];
 
 						// 赤牌確認
-						if( ply_ori_hai == MAN5NUM || 
-						    ply_ori_hai == PIN5NUM || 
-					        ply_ori_hai == SOU5NUM ){ 
+						if( old_ply_ori_hai == MAN5NUM || 
+						    old_ply_ori_hai == PIN5NUM || 
+					        old_ply_ori_hai == SOU5NUM ){ 
 
 							// オリ牌で黒牌がないなら
-							if( tehai[ply_ori_hai] - aka_count[(ply_ori_hai-5)/10] == 0){
-								ply_ori_aka = true;
+							if( tehai[old_ply_ori_hai] - aka_count[(old_ply_ori_hai-5)/10] == 0){
+								old_ply_ori_aka = true;
 							}else{
-								ply_ori_aka = false;
+								old_ply_ori_aka = false;
 							}
 						// 赤牌でないなら
 						}else{
-							ply_ori_aka = false;
+							old_ply_ori_aka = false;
 						}
 
 						// フラグ有効化(河ループ)
@@ -1314,23 +1503,23 @@ void old_set_ori_hai(){
 
 		// オリ牌定義
 		ply_ori_algo_num = 4;   // オリアルゴリズム番号
-		ply_ori_hai = orihai_num[0];
+		old_ply_ori_hai = orihai_num[0];
 
 		// 赤牌確認
-		if( ply_ori_hai == MAN5NUM || 
-		    ply_ori_hai == PIN5NUM || 
-		    ply_ori_hai == SOU5NUM ){ 
+		if( old_ply_ori_hai == MAN5NUM || 
+		    old_ply_ori_hai == PIN5NUM || 
+		    old_ply_ori_hai == SOU5NUM ){ 
 
 			// オリ牌で黒牌がないなら
-			if( tehai[ply_ori_hai] - aka_count[(ply_ori_hai-5)/10] == 0){
-				ply_ori_aka = true;
+			if( tehai[old_ply_ori_hai] - aka_count[(old_ply_ori_hai-5)/10] == 0){
+				old_ply_ori_aka = true;
 			}else{
-				ply_ori_aka = false;
+				old_ply_ori_aka = false;
 			}
 
 		// 赤牌でないなら
 		}else{
-			ply_ori_aka = false;
+			old_ply_ori_aka = false;
 		}
 
 	}
@@ -3525,7 +3714,7 @@ void print_kyoku_start(){
 	fprintf(stderr,"kyoku_index = %d\n", kyoku_index);
 
 	// 局情報(場風)
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 	if(ply_bakaze == 31){
 		fprintf(stderr,"E-%d kyoku\n", kyoku);
 	}else if(ply_bakaze == 32){
@@ -3547,13 +3736,13 @@ void print_kyoku_start(){
 	fprintf(stderr,"dora_hai[0] = %d\n", dora_hai[0]);
 
 	// ply_id情報
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 	fprintf(stderr,"ply_id = %d\n", ply_id);
 	fprintf(stderr,"ply_id_kamicha = %d\n", ply_id_kamicha);
 	fprintf(stderr,"ply_id_oya = %d\n", ply_id_oya);
 
 	// プレーヤの得点情報
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 	for(int tmp_ply = 0; tmp_ply < 4; tmp_ply++){
 		fprintf(stderr,"ply_kyoku_score[%d] = %d\n", tmp_ply, ply_kyoku_score[tmp_ply] );
 	}
@@ -3585,7 +3774,7 @@ void print_tehai_line(){
 
 	// 区切り線
 	// print_separator();
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 
 	// 手牌表示
 	for(int tmp_i=0; tmp_i < PAI_MAX; tmp_i++){
@@ -3617,7 +3806,7 @@ void print_tehai_hist(){
 
 	// 区切り線
 	// print_separator();
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 
 	// ヒストグラム表示
 	for(int tmp_i=0; tmp_i < PAI_MAX; tmp_i++){
@@ -3636,7 +3825,7 @@ void print_tehai_aka(){
 
 	// 区切り線
 	// print_separator();
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 
 	// 赤牌情報
 	for(int tmp_i=0; tmp_i < 3; tmp_i++){
@@ -3670,6 +3859,9 @@ void print_kawa_line(){
 
 	// 区切り線
 	print_separator();
+
+	// リーチ人数
+	fprintf(stderr,"リーチ人数：%d\n", ply_riichi_stat_count);
 
 	// 捨牌情報
 	for(int tmp_ply=0; tmp_ply < PLAYER_MAX; tmp_ply++){
@@ -3747,6 +3939,9 @@ void print_ori_info(){
 
 	}
 
+	// 小区切り線
+	fprintf(stderr,"----\n");
+
 	// 回し・スジ牌
 	fprintf(stderr,"回し・スジ牌候補：\n");
 	for(int tmp_ply = 0; tmp_ply < PLAYER_MAX; tmp_ply++){
@@ -3764,8 +3959,8 @@ void print_ori_info(){
 
 	}
 
-	// 区切り線
-	print_separator();
+	// 小区切り線
+	fprintf(stderr,"----\n");
 
 	// ベタオリ・現物牌
 	fprintf(stderr,"ベタオリ・現物牌候補：\n");
@@ -3783,6 +3978,9 @@ void print_ori_info(){
 		fprintf(stderr,"\n");
 
 	}
+
+	// 小区切り線
+	fprintf(stderr,"----\n");
 
 	// ベタオリ・スジ牌
 	fprintf(stderr,"ベタオリ・スジ牌候補：\n");
@@ -3806,11 +4004,39 @@ void print_ori_info(){
 
 	// オリステータスであるなら
 	if (ply_tehai_ori_stat == true){
-
 		// オリ有効
 		fprintf(stderr,"オリ状態：有効\n");
-		fprintf(stderr,"固定リーチプレーヤ番号：%d\n", fixed_riichi_ply);
-		fprintf(stderr,"オリ番号：%d\n", ply_ori_algo_num);
+	}else{
+		// オリ無効
+		fprintf(stderr,"オリ状態：無効\n");
+	}
+
+	// オリモード表示
+	if(ply_tehai_ori_mode == PLY_ORIMODE_ORINASHI){
+		fprintf(stderr,"ori_mode：ツッパリ\n");
+	}else if(ply_tehai_ori_mode == PLY_ORIMODE_MAWASHI_GENBUTSU){
+		fprintf(stderr,"ori_mode：回し・現物\n");
+	}else if(ply_tehai_ori_mode == PLY_ORIMODE_MAWASHI_SUZI){
+		fprintf(stderr,"ori_mode：回し・スジ\n");
+	}else if(ply_tehai_ori_mode == PLY_ORIMODE_BETAORI_GENBUTSU){
+		fprintf(stderr,"ori_mode：ベタオリ・現物\n");
+	}else if(ply_tehai_ori_mode == PLY_ORIMODE_BETAORI_SUZI){
+		fprintf(stderr,"ori_mode：ベタオリ・スジ\n");
+	}else if(ply_tehai_ori_mode == PLY_ORIMODE_TEZUMARI){
+		fprintf(stderr,"ori_mode：手詰まり\n");
+	}
+
+	// リーチ人数
+	fprintf(stderr,"リーチ人数：%d\n", ply_riichi_stat_count);
+
+	if (ply_riichi_stat_count > 0){
+		// リーチプレーヤ番号
+		fprintf(stderr,"固定リーチプレーヤ番号(1)：%3d\n", fixed_riichi_ply1);
+		fprintf(stderr,"固定リーチプレーヤ番号(2)：%3d\n", fixed_riichi_ply2);
+	}
+
+	// オリステータスであるなら
+	if (ply_tehai_ori_stat == true){
 
 		// オリ牌表示
 		if (ply_ori_aka == true){
@@ -3819,15 +4045,23 @@ void print_ori_info(){
 			fprintf(stderr,"オリ牌：%2d黒牌\n", ply_ori_hai);
 		}
 
-	}else{
-
-		// オリ無効
-		fprintf(stderr,"オリ状態：無効\n");
+		// オリ牌表示
+		fprintf(stderr,"----\n");
+		fprintf(stderr,"(削除用)オリステータス番号：%d\n", ply_ori_algo_num);
+		if (old_ply_ori_aka == true){
+			fprintf(stderr,"(削除用)オリ牌：%2d赤牌\n", old_ply_ori_hai);
+		}else{
+			fprintf(stderr,"(削除用)オリ牌：%2d黒牌\n", old_ply_ori_hai);
+		}
 
 	}
 
-	// 区切り線
-	print_separator();
+	// 河情報
+	print_kawa_line();
+
+	// リーチ人数
+	fprintf(stderr,"----\n");
+	fprintf(stderr,"リーチ人数：%d\n", ply_riichi_stat_count);
 
 	// 各プレーヤのリーチ状態
 	for(int tmp_ply=0; tmp_ply < PLAYER_MAX; tmp_ply++){
@@ -3839,7 +4073,7 @@ void print_ori_info(){
 			fprintf(stderr,"ply_id-%d Riichi:true  ",tmp_ply);
 
 			// 各プレーヤの巡目
-			for(int tmp_ply2=0; tmp_ply2 < PLAYER_MAX; tmp_ply2++){
+			for(int tmp_ply2 = 0; tmp_ply2 < PLAYER_MAX; tmp_ply2++){
 				fprintf(stderr,"ply_id-%dリーチ巡目:%2d ", tmp_ply2, postriichi_turn_count[tmp_ply][tmp_ply2]);
 			}
 
@@ -3854,9 +4088,6 @@ void print_ori_info(){
 		fprintf(stderr,"\n");
 
 	}
-
-	// 河情報
-	print_kawa_line();
 
 }
 
@@ -3896,11 +4127,11 @@ void print_tsumoari_tehai_info(){
 	}
 
 	// 11段目・仮置きシャンテンテーブル情報
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 	fprintf(stderr,"向聴仮テーブル行総数：%d 計算対象総数：%d\n", karitbl_count, karitbl_calc_count);
 
 	// 最終捨牌候補
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 	fprintf(stderr,"最終捨牌候補：No.%d：牌%2d\n", fixed_sutekoho_num+1, sutekoho_hai[fixed_sutekoho_num]);
 
 }
@@ -3975,6 +4206,9 @@ void print_tsumonashi_tehai_info(){
 	// 鳴きテーブル情報
 	for(int tmp_i = 0; tmp_i < nakikoho_tbl_count; tmp_i++){
 
+		// 小区切り文字
+		fprintf(stderr,"----\n");
+
 		// 1段目・牌番号
 		fprintf(stderr,"%d:牌%d,IDX%d\n", tmp_i+1, nakikoho_tbl_hai[tmp_i], nakikoho_tbl_idx[tmp_i]);
 
@@ -3998,9 +4232,6 @@ void print_tsumonashi_tehai_info(){
 
 		// 改行
 		fprintf(stderr,"\n");
-
-		// 区切り文字
-		fprintf(stderr,"---\n");
 
 	}
 
@@ -4071,7 +4302,7 @@ void print_tsumonashi_tehai_info(){
 void print_sutekoho(int sutenum){
 
 	// 区切り文字
-	fprintf(stderr,"---\n");
+	fprintf(stderr,"----\n");
 
 	// パーツ表示(候補牌)
 	fprintf(stderr,"捨牌候補%2d：牌%2d　：", sutenum+1, sutekoho_hai[sutenum]);
