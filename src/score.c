@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.12(スジ実装)
+ * バージョン     ： 0.0.0.0.16(リーチドラなし時翻数の確認)
  * プログラム名   ： mjsmodule
  * ファイル名     ： score.c
  * 処理概要       ： 得点計算用関数
@@ -1461,6 +1461,7 @@ void Chk_yaku(struct MJSYakuinfo *yk, int  tehai_hist[]){
 	yk->yakucount     = 0;
 	yk->yakuman_count = 0;
 	yk->agari_ply_han = 0;
+	yk->agari_ply_han_riichidora_nashi = 0;
 	yk->agari_ply_mangan_count = 0;
 	yk->yakuman_agari_ply_bai=0;
 
@@ -1539,12 +1540,26 @@ void Chk_yaku(struct MJSYakuinfo *yk, int  tehai_hist[]){
 					// 翻数設定(鳴きなし)
 					yk->yaku_han[tmp_i] = yakuhan[tmp_i];
 				}else{
-					// 翻数設定(鳴きなし)
+					// 翻数設定(鳴きあり)
 					yk->yaku_han[tmp_i] = nakihan[tmp_i];
 				}
 
 				// 合計翻数のカウント
 				yk->agari_ply_han = yk->agari_ply_han + yk->yaku_han[tmp_i];
+
+				// リーチ・自摸・ドラ・赤のない場合の役の個数(ダマ出あがり時)
+				if( tmp_i != RIICH   &&
+				    tmp_i != WRIICH  &&
+				    tmp_i != IPPATSU &&
+				    tmp_i != DORA    &&
+				    tmp_i != URADORA &&
+				    tmp_i != AKAHAI  &&
+					tmp_i != TSUMO   ){
+
+					// 合計翻数のカウント
+					yk->agari_ply_han_riichidora_nashi = yk->agari_ply_han_riichidora_nashi + yk->yaku_han[tmp_i];
+
+				}
 
 			}
 		}

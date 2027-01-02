@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.13(出あがり時翻数(agari_ply_riichidora_nashi_han)の定義)
+ * バージョン     ： 0.0.0.0.16(リーチドラなし時翻数の確認)
  * プログラム名   ： mjsmodule
  * ファイル名     ： score.h
  * 処理概要       ： 得点計算用関数
@@ -152,7 +152,7 @@ struct MJSYakuinfo{
 	int  yaku_han[YAKU_SHUBETSU_MAX];             // 役ごとの翻数
 	int  yakucount;                               // 役の個数
 	int  agari_ply_han;                           // 和了プレーヤーの合計翻数
-	int  agari_ply_riichidora_nashi_han;          // リーチ・自摸・ドラ・赤のない場合の翻数(ダマ出あがり時の翻数)
+	int  agari_ply_han_riichidora_nashi;          // リーチ・自摸・ドラ・赤のない場合の役の個数(ダマ出あがり時)
 	int  agari_ply_mangan_count;                  // 和了プレーヤーの満貫以上個数
 
 	// 役満の情報

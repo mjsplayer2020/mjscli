@@ -1,14 +1,14 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.15(オリ牌実装(1))
+ * バージョン     ： 0.0.0.0.17(ply_tehai_modeの導入)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.c
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/12/29 11:08:09
+ * 最終更新日     ： 2027/01/01 15:09:31
  * 
- * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
+ * Copyright (c) 2010-2027 TechMileStoraJP, All rights reserved.
  * 
  * ---------------------------------------------------------------------------------------------- */
 
@@ -137,7 +137,9 @@ void PlyActKyokuStart(int tmp_kaze, int tmp_kyoku, int tmp_honba, int tmp_riichi
 	kakan_count = 0;
 
 	// リーチ状態の初期化
-	ply_riichi_mode = 0;
+	ply_tehai_mode = PLY_TEHAI_NORMAL;
+	// ply_riichi_mode = 0;
+
 
 	// 向聴の初期化
 	shanten_normal  = 8;
@@ -367,7 +369,8 @@ void PlyActTsumo(struct MJSPlyInfo *pinfo, int tmp_tsumo_hai, bool tmp_tsumo_aka
 		// ----------------------------------------
 		// リーチ確定状態ならそのまま自摸切り
 		// ----------------------------------------
-		if (ply_riichi_mode == 2){
+		// if (ply_riichi_mode == 2){
+		if (ply_tehai_mode == PLY_TEHAI_RIICHI_YUKO){
 
 			// アクション決定(自摸切り)
 			ply_act = ACTTSUMOGIRI;
@@ -529,7 +532,8 @@ void PlyChkKakan(int tmp_tsumo_hai, bool tmp_tsumo_aka){
 void PlyChkTsumoSute(){
 
 	// オリ状態確認(「オリモードである」且つ「リーチしていない」)
-	if(ply_tehai_ori_stat == true && ply_riichi_mode == 0){
+	// if(ply_tehai_ori_stat == true && ply_riichi_mode == 0){
+	if(ply_tehai_ori_stat == true && ply_tehai_mode == PLY_TEHAI_NORMAL){
 		// ply_sute_hai = old_ply_ori_hai;
 		ply_sute_hai = ply_ori_hai;
 	}else{
@@ -539,17 +543,19 @@ void PlyChkTsumoSute(){
 	// ----------------------------------------
 	// リーチ宣言確認
 	// ----------------------------------------
-	if( shanten_normal == 0              &&       // シャンテンが0(向聴している)
-	    ply_riichi_mode == 0             &&       // リーチモードが0：リーチをかけていない
+	if( shanten_normal == 0                &&     // シャンテンが0(向聴している)
+	    ply_tehai_mode == PLY_TEHAI_NORMAL &&     // 手牌モードが通常状態(リーチをかけていない)
+	 // ply_riichi_mode == 0               &&     // リーチモードが0：リーチをかけていない
 	    naki_count - ankan_count == 0    &&       // 鳴いていない
-		ply_kyoku_score[ply_id]  >= 1000 &&       // プレーヤ得点が1000点以上
+	    ply_kyoku_score[ply_id]  >= 1000 &&       // プレーヤ得点が1000点以上
 	    kyoku_tsumo_count        <= 66   ){       // 自摸番がある(残り牌が4枚以上)
 
 		// アクション定義
 		ply_act = ACTRIICH;                       // リーチアクション
 		ply_sute_hai = 0;                         // 捨牌初期化
 		ply_sute_aka = false;                     // 赤牌初期化
-		ply_riichi_mode = 1;                      // リーチ宣言モード
+		ply_tehai_mode  = PLY_TEHAI_RIICHI_CALL;  // リーチ宣言モード
+		// ply_riichi_mode = 1;                      // リーチ宣言モード
 
 	// ----------------------------------------
 	// 自摸切り確認(条件：「自摸牌と捨牌が同一」かつ「手牌内の捨牌が0枚」→自摸切り)
@@ -563,8 +569,13 @@ void PlyChkTsumoSute(){
 		ply_sute_aka=ply_tsumo_aka;
 
 		// 前のアクションが「リーチアクション」ならば、リーチモードの変更
-		if( ply_riichi_mode == 1 ){
-			ply_riichi_mode = 2;                  // リーチ宣言後モード
+		// if( ply_riichi_mode == 1 ){
+		if (ply_tehai_mode == PLY_TEHAI_RIICHI_CALL){
+
+			// 手牌モード変更
+			ply_tehai_mode  = PLY_TEHAI_RIICHI_YUKO;   // リーチ捨牌後のリーチ有効状態
+			// ply_riichi_mode = 2;                       // リーチ宣言後モード
+
 		}
 
 	// ----------------------------------------
@@ -576,20 +587,31 @@ void PlyChkTsumoSute(){
 		ply_act = ACTSUTE;
 
 		// 赤牌設定
-		if( ( ply_sute_hai == MAN5NUM && aka_count[0] > 0 && tehai[ply_sute_hai] == aka_count[0]) || 
-		    ( ply_sute_hai == PIN5NUM && aka_count[1] > 0 && tehai[ply_sute_hai] == aka_count[1]) || 
-		    ( ply_sute_hai == SOU5NUM && aka_count[2] > 0 && tehai[ply_sute_hai] == aka_count[2]) ){ 
+		if( ply_sute_hai == MAN5NUM || ply_sute_hai == PIN5NUM || ply_sute_hai == SOU5NUM){ 
 
-			// 赤牌有効
-			ply_sute_aka=true;
+			// 赤牌有無
+			if (aka_count[(ply_sute_hai-5)/10] > 0 && (tehai[ply_sute_hai] - aka_count[(ply_sute_hai-5)/10] == 0)){
+				// 赤牌有効
+				ply_sute_aka = true;
+			}else{
+				// 赤牌無効
+				ply_sute_aka = false;
+			}
+
 		}else{
-			// 赤牌無効
-			ply_sute_aka=false;
+				// 赤牌無効
+				ply_sute_aka = false;
 		}
 
 		// 前のアクションが「リーチアクション」ならば、リーチモードの変更
-		if( ply_riichi_mode == 1 ){
-			ply_riichi_mode = 2;
+		// if( ply_riichi_mode == 1 ){
+		if (ply_tehai_mode == PLY_TEHAI_RIICHI_CALL){
+
+
+			// 手牌モード変更
+			ply_tehai_mode  = PLY_TEHAI_RIICHI_YUKO;   // リーチ捨牌後のリーチ有効状態
+			// ply_riichi_mode = 2;                       // リーチ宣言後モード
+
 		}
 
 	}
@@ -617,7 +639,8 @@ void PlyChkTehaiOri(){
 	if( ply_riichi_stat[0] == true || ply_riichi_stat[1] == true || ply_riichi_stat[2] == true || ply_riichi_stat[3] == true){
 
 		// 自分がリーチしてない且つリーチしていないならオリ状態確認
-		if(ply_riichi_stat[ply_id] != true && ply_riichi_mode == 0){
+		// if(ply_riichi_stat[ply_id] != true && ply_riichi_mode == 0){
+		if(ply_riichi_stat[ply_id] != true && ply_tehai_mode == PLY_TEHAI_NORMAL){
 
 			// オリ状態確認
 			set_ori_stat();
@@ -1770,12 +1793,17 @@ void PlyChkYaku(){
 
 	// 役あり確認
 	if( ply_yakuhai_stat == true ||     // 役牌を持っているのか？
-	    ply_riichi_mode > 1      ){     // リーチが掛けているのか？
+      ( ply_tehai_mode == PLY_TEHAI_RIICHI_CALL || ply_tehai_mode == PLY_TEHAI_RIICHI_YUKO || ply_tehai_mode == PLY_TEHAI_DAMA_TENPAI) ){
+	    // ply_riichi_mode > 1      ){     // リーチが掛けているのか？
+
 		// 「手牌役有り」状態
-		ply_tehai_yaku_stat=true;
+		ply_tehai_yaku_stat = true;
+
 	}else{
+
 		// 「手牌役無し」状態
-		ply_tehai_yaku_stat=false;
+		ply_tehai_yaku_stat = false;
+
 	}
 
 }
@@ -2929,9 +2957,12 @@ void set_tenpai_kitaichi(){
 		// 得点代入
 		ev_tenpai_yukohai_score[tmp_i] = yk.kyoku_score[ply_id];
 
-		// ハン代入
+		// 翻数代入
 		ev_tenpai_yukohai_han[tmp_i] = yk.agari_ply_han;
-		
+
+		// 翻数代入(リーチ・自摸・ドラ・赤なし)
+		ev_tenpai_yukohai_han_rdora_nashi[tmp_i] = yk.agari_ply_han_riichidora_nashi;
+
 		// 和了率算出
 		ev_tenpai_agari_rate[tmp_i]     = (4-open_haiparts_count[ev_tenpai_yukohai[tmp_i]]) / unkown_resthai_count * 100.0;
 
@@ -2947,11 +2978,11 @@ void set_tenpai_kitaichi(){
 		// ----------------------------------------
 		// デバッグ用
 		// ----------------------------------------
-
-		// fprintf(stderr,"****デバッグ用 %d ****\n", ev_tenpai_yukohai_score[tmp_i]);
-		// fprintf(stderr,"****デバッグ用 期待値%8.2f ****\n", ev_tenpai_parts_ev_score[tmp_i]);
-
 /*
+		// テンパイ期待値
+		fprintf(stderr,"****デバッグ用 得点%d ****\n", ev_tenpai_yukohai_score[tmp_i]);
+		fprintf(stderr,"****デバッグ用 期待値%8.2f ****\n", ev_tenpai_parts_ev_score[tmp_i]);
+
 		// デバッグ用
 		fprintf(stderr,"***得点%d***\n",yk.kyoku_score[ply_id]);
 		fprintf(stderr,"***ハン数%d***\n",yk.yakucount);
@@ -4239,24 +4270,27 @@ void print_tsumonashi_tehai_info(){
 	if(shanten_normal == 0){
 
 		// 総合情報
-		fprintf(stderr,"和了牌種別枚数(ev_tenpai_yukohai_count)：%d種\n", ev_tenpai_yukohai_count);
-		fprintf(stderr,"合計和了率(ev_tenpai_total_agari_rate)：%6.3f％\n", ev_tenpai_total_agari_rate);
-		fprintf(stderr,"合計期待値(ev_tenpai_total_score)：%8.2f\n"       , ev_tenpai_total_score);
+		fprintf(stderr,"和了牌種別枚数(ev_tenpai_yukohai_count)：%d種\n"    , ev_tenpai_yukohai_count);
+		fprintf(stderr,"合計和了率(ev_tenpai_total_agari_rate)：%6.3f％\n"  , ev_tenpai_total_agari_rate);
+		fprintf(stderr,"合計期待値(ev_tenpai_total_score)：%8.2f\n"         , ev_tenpai_total_score);
 
 		// 改行
-		fprintf(stderr,"====\n");
+		fprintf(stderr,"----\n");
 
 		// 有効牌ごとの表示
 		for(int tmp_i = 0; tmp_i < ev_tenpai_yukohai_count; tmp_i++){
+
+			// 表示
 			fprintf(stderr,"%d:聴牌有効牌(和了牌) %d\n", tmp_i+1, ev_tenpai_yukohai[tmp_i]);
-			fprintf(stderr,"残り牌:%d枚\n",    4 - open_haiparts_count[ev_tenpai_yukohai[tmp_i]]);
-			fprintf(stderr,"和了率:%6.3f％\n", ev_tenpai_agari_rate[tmp_i]);
-			fprintf(stderr,"和了得点：%6d\n",  ev_tenpai_yukohai_score[tmp_i]);
-			fprintf(stderr,"和了ハン：%d\n",   ev_tenpai_yukohai_han[tmp_i]);
-			fprintf(stderr,"期待値：%8.2f\n",  ev_tenpai_parts_ev_score[tmp_i]);
+			fprintf(stderr,"残り牌:%d枚\n",           4 - open_haiparts_count[ev_tenpai_yukohai[tmp_i]]);
+			fprintf(stderr,"和了率:%6.3f％\n",        ev_tenpai_agari_rate[tmp_i]);
+			fprintf(stderr,"和了得点：%6d\n",         ev_tenpai_yukohai_score[tmp_i]);
+			fprintf(stderr,"和了翻：%d\n",            ev_tenpai_yukohai_han[tmp_i]);
+			fprintf(stderr,"和了翻(Rドラなし)：%d\n", ev_tenpai_yukohai_han_rdora_nashi[tmp_i]);
+			fprintf(stderr,"期待値：%8.2f\n",         ev_tenpai_parts_ev_score[tmp_i]);
 
 			// 改行
-			fprintf(stderr,"====\n");
+			fprintf(stderr,"----\n");
 
 /*
 			// デバグ

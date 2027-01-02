@@ -5,9 +5,9 @@
 
 ## 履歴
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.15(オリ牌実装(1))
+ * バージョン     ： 0.0.0.0.17(ply_tehai_modeの導入)
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/12/29 11:08:09
+ * 最終更新日     ： 2027/01/01 15:09:31
 
 ## Github
  * [mjsplayer2020/mjscli](https://github.com/mjsplayer2020/mjscli)
@@ -18,4 +18,4 @@
  * [github:gimite/mjai](https://github.com/gimite/mjai)  
 
 ## Copyright
-Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.  
+Copyright (c) 2010-2027 TechMileStoraJP, All rights reserved.  

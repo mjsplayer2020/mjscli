@@ -1,14 +1,14 @@
 /* ---------------------------------------------------------------------------------------------- 
  * 
  * プログラム概要 ： mjscli：Mjaiクライアント
- * バージョン     ： 0.0.0.0.15(オリ牌実装(1))
+ * バージョン     ： 0.0.0.0.17(ply_tehai_modeの導入)
  * プログラム名   ： mjsmodule
  * ファイル名     ： player.h
  * 処理概要       ： 麻雀AIプレーヤー処理
  * Ver0.0.0作成日 ： 2026/09/21 17:09:46
- * 最終更新日     ： 2026/12/29 11:08:09
+ * 最終更新日     ： 2027/01/01 15:09:31
  * 
- * Copyright (c) 2010-2026 TechMileStoraJP, All rights reserved.
+ * Copyright (c) 2010-2027 TechMileStoraJP, All rights reserved.
  * 
  * ---------------------------------------------------------------------------------------------- */
 
@@ -64,9 +64,9 @@ typedef enum {
 
 	PLY_TEHAI_NO_MODE = 0,              // 00:状態なし
 	PLY_TEHAI_NORMAL,                   // 01:通常状態
-	PLY_TEHAI_NAKI_WAIT,                // 02:鳴き待ち
-	PLY_TEHAI_RIICHI_SUTEHAI,           // 03:リーチ時の捨牌選択
-	PLY_TEHAI_RIICHI_YUKO,              // 04:リーチ有効状態
+	PLY_TEHAI_RIICHI_CALL,              // 02:リーチ宣言時の捨牌前
+	PLY_TEHAI_RIICHI_YUKO,              // 03:リーチ捨牌後のリーチ有効状態
+	PLY_TEHAI_DAMA_TENPAI,              // 04:ダマ聴牌
 
 } LBPlyTehaiMode;
 
@@ -152,7 +152,8 @@ typedef enum {
 	static bool tehaitbl_aka[TEHAI_MAX];          // 牌テーブル(赤牌)
 
 	// リーチ状態
-	static int ply_riichi_mode;                   // リーチ状態(0：リーチかけてない、1：リーチ宣言時捨牌前、2：リーチ捨牌後、3：リーチ受入状態)
+	static LBPlyTehaiMode ply_tehai_mode;         // 手牌状態
+	// static int ply_riichi_mode;                   // リーチ状態(0：リーチかけてない、1：リーチ宣言時捨牌前、2：リーチ捨牌後)
 
 	// -----------------------------
 	// 晒し牌情報
@@ -375,7 +376,8 @@ typedef enum {
 
 	static int    ev_tenpai_yukohai[NAKI_KOHO_MAX_COUNT];                  // 有効牌の牌番号
 	static int    ev_tenpai_yukohai_score[NAKI_KOHO_MAX_COUNT];            // 和了時得点
-	static int    ev_tenpai_yukohai_han[NAKI_KOHO_MAX_COUNT];              // 和了時ハン
+	static int    ev_tenpai_yukohai_han[NAKI_KOHO_MAX_COUNT];              // 和了時翻数
+	static int    ev_tenpai_yukohai_han_rdora_nashi[NAKI_KOHO_MAX_COUNT];  // 和了時翻数(リーチ・自摸・ドラ・赤なし)
 	static double ev_tenpai_agari_rate[NAKI_KOHO_MAX_COUNT];               // 和了率
 	static double ev_tenpai_parts_ev_score[NAKI_KOHO_MAX_COUNT];           // 有効牌ごとの期待値
 
